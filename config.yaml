@@ -1,0 +1,38 @@
+# NEXUS Configuration
+# Edit these settings to customize your AI
+
+nexus:
+  # LLM Settings
+  model: "llama3.2"          # Primary model. Options: llama3.2, llama3.1, mistral, phi3, gemma2, qwen2.5
+  temperature: 0.7            # Creativity (0.0=deterministic, 1.0=creative)
+  context_window: 8192        # Token context size
+  max_tokens: 4096            # Max tokens per response
+
+  # Memory Settings
+  working_memory_turns: 20    # Conversation turns to keep in context
+  memory_path: "./data/memories"
+  episodes_path: "./data/experiences"
+  knowledge_path: "./data/knowledge"
+  skills_path: "./data/skills"
+
+  # Learning Settings
+  learning_interval: 5        # Trigger learning every N turns
+  enable_reflection: true     # Enable self-reflection cycles
+  enable_skill_extraction: true  # Extract skills from successful tasks
+
+  # Agent Settings
+  max_plan_steps: 6           # Maximum steps in an autonomous plan
+  tool_timeout: 30            # Tool execution timeout (seconds)
+
+# Ollama Settings
+ollama:
+  base_url: "http://localhost:11434"
+  timeout: 120
+  fallback_models:
+    - "llama3.2"
+    - "llama3.1"
+    - "llama3"
+    - "mistral"
+    - "phi3"
+    - "gemma2"
+    - "qwen2.5"
