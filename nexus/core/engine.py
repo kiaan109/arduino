@@ -10,6 +10,23 @@ from datetime import datetime
 from typing import Optional, List, Dict, Any, AsyncIterator
 
 from nexus.core.llm import LLMClient, LLMConfig
+
+def _make_llm(config: dict):
+    """Return real LLM if Ollama has models loaded, mock otherwise."""
+    import urllib.request, json
+    try:
+        raw = urllib.request.urlopen("http://localhost:11434/api/tags", timeout=2).read()
+        data = json.loads(raw)
+        if data.get("models"):  # Only use real LLM if models exist
+            return LLMClient(LLMConfig(
+                model=config.get("model", "llama3.2"),
+                temperature=config.get("temperature", 0.7),
+                context_window=config.get("context_window", 8192),
+            ))
+    except Exception:
+        pass
+    from nexus.core.mock_llm import MockLLMClient
+    return MockLLMClient()
 from nexus.memory.short_term import WorkingMemory
 from nexus.memory.long_term import LongTermMemory
 from nexus.memory.episodic import EpisodicMemory
@@ -70,11 +87,7 @@ class NexusEngine:
         self._learning_interval = self.config.get("learning_interval", 5)
 
         # Core components
-        self.llm = LLMClient(LLMConfig(
-            model=self.config.get("model", "llama3.2"),
-            temperature=self.config.get("temperature", 0.7),
-            context_window=self.config.get("context_window", 8192),
-        ))
+        self.llm = _make_llm(self.config)
 
         # Memory layers
         self.working_memory = WorkingMemory(
