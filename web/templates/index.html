@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NEXUS AI</title>
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --surface: #111827;
+      --surface2: #1a2236;
+      --border: #1e2d45;
+      --accent: #00d4ff;
+      --accent2: #7c3aed;
+      --green: #10b981;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --font: 'Segoe UI', system-ui, sans-serif;
+      --mono: 'Fira Code', 'Courier New', monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Top Bar ── */
+    #topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    #topbar .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: var(--accent);
+      text-shadow: 0 0 20px rgba(0,212,255,0.5);
+    }
+    #topbar .logo .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    #topbar .pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      font-size: 0.7rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: var(--surface2);
+      white-space: nowrap;
+    }
+    .pill.active { color: var(--accent); border-color: var(--accent); }
+    .pill.online { color: var(--green); border-color: var(--green); }
+
+    /* ── Main Layout ── */
+    #main {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ── Sidebar ── */
+    #sidebar {
+      width: 260px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+    @media (max-width: 768px) { #sidebar { display: none; } }
+
+    .sidebar-section {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-section h3 {
+      font-size: 0.65rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      padding: 3px 0;
+      color: var(--text);
+    }
+    .stat-row .val { color: var(--accent); font-family: var(--mono); }
+
+    .device-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      padding: 5px 0;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    .device-item:hover { color: var(--accent); }
+    .device-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .device-dot.on { background: var(--green); box-shadow: 0 0 5px var(--green); }
+
+    .goal-item {
+      font-size: 0.72rem;
+      padding: 4px 0;
+      color: var(--muted);
+      border-left: 2px solid var(--border);
+      padding-left: 8px;
+      margin-bottom: 4px;
+    }
+    .goal-item.active { color: var(--accent); border-color: var(--accent); }
+
+    /* ── Chat Area ── */
+    #chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scroll-behavior: smooth;
+    }
+    #messages::-webkit-scrollbar { width: 4px; }
+    #messages::-webkit-scrollbar-track { background: transparent; }
+    #messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .msg {
+      display: flex;
+      flex-direction: column;
+      max-width: 820px;
+      animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:none} }
+
+    .msg.user { align-self: flex-end; align-items: flex-end; }
+    .msg.nexus { align-self: flex-start; align-items: flex-start; }
+    .msg.notification { align-self: center; align-items: center; }
+
+    .msg-label {
+      font-size: 0.65rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      color: var(--muted);
+    }
+    .msg.nexus .msg-label { color: var(--accent); }
+    .msg.user .msg-label { color: var(--accent2); }
+
+    .bubble {
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      line-height: 1.65;
+      max-width: 100%;
+      word-break: break-word;
+    }
+    .msg.nexus .bubble {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top-left-radius: 2px;
+    }
+    .msg.user .bubble {
+      background: linear-gradient(135deg, #1e1b4b, #312e81);
+      border: 1px solid var(--accent2);
+      border-top-right-radius: 2px;
+    }
+    .msg.notification .bubble {
+      background: rgba(0,212,255,0.06);
+      border: 1px solid rgba(0,212,255,0.2);
+      font-size: 0.8rem;
+      color: var(--muted);
+      border-radius: 8px;
+      text-align: center;
+      padding: 8px 14px;
+    }
+    .msg.alert .bubble {
+      background: rgba(239,68,68,0.06);
+      border-color: rgba(239,68,68,0.3);
+      color: #fca5a5;
+    }
+
+    /* Code blocks inside messages */
+    .bubble pre {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      margin: 8px 0;
+    }
+    .bubble code {
+      font-family: var(--mono);
+      background: rgba(255,255,255,0.06);
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-size: 0.85em;
+    }
+    .bubble pre code { background: none; padding: 0; }
+
+    .typing {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      padding: 4px 0;
+    }
+    .typing span {
+      width: 6px; height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: blink 1.2s infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: 0.2s; }
+    .typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes blink { 0%,80%,100%{opacity:0.2} 40%{opacity:1} }
+
+    /* ── Input Bar ── */
+    #input-bar {
+      padding: 14px 20px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      flex-shrink: 0;
+    }
+    #user-input {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 0.92rem;
+      resize: none;
+      outline: none;
+      min-height: 42px;
+      max-height: 160px;
+      line-height: 1.5;
+      transition: border-color 0.2s;
+    }
+    #user-input:focus { border-color: var(--accent); }
+    #user-input::placeholder { color: var(--muted); }
+
+    #send-btn {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      height: 42px;
+      transition: opacity 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+    #send-btn:hover { opacity: 0.85; }
+    #send-btn:active { transform: scale(0.97); }
+    #send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ── Right Panel ── */
+    #right-panel {
+      width: 240px;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+    @media (max-width: 1100px) { #right-panel { display: none; } }
+
+    .weather-card {
+      padding: 16px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+    .weather-card .temp { font-size: 2rem; font-weight: 700; color: var(--accent); }
+    .weather-card .condition { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+
+    .news-item {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.4;
+      cursor: pointer;
+    }
+    .news-item:hover { color: var(--text); background: var(--surface2); }
+    .news-item .source { color: var(--accent); font-size: 0.65rem; margin-bottom: 3px; }
+
+    .voice-btn {
+      margin: 0 16px 14px;
+      padding: 8px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 0.75rem;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s;
+    }
+    .voice-btn:hover, .voice-btn.listening { border-color: var(--accent); color: var(--accent); }
+    .voice-btn.listening { animation: pulse 1s infinite; }
+
+    /* ── Scrollbar ── */
+    #sidebar::-webkit-scrollbar,
+    #right-panel::-webkit-scrollbar { width: 3px; }
+    #sidebar::-webkit-scrollbar-thumb,
+    #right-panel::-webkit-scrollbar-thumb { background: var(--border); }
+  </style>
+</head>
+<body>
+
+<!-- Top Bar -->
+<div id="topbar">
+  <div class="logo">
+    <div class="dot"></div>
+    NEXUS
+  </div>
+  <div class="pills">
+    <span class="pill" id="pill-model">Model: —</span>
+    <span class="pill" id="pill-memory">Memory: —</span>
+    <span class="pill" id="pill-status">Connecting...</span>
+    <span class="pill" id="pill-time">—</span>
+  </div>
+</div>
+
+<!-- Main -->
+<div id="main">
+
+  <!-- Left Sidebar -->
+  <div id="sidebar">
+    <div class="sidebar-section">
+      <h3>System</h3>
+      <div class="stat-row"><span>CPU</span><span class="val" id="s-cpu">—</span></div>
+      <div class="stat-row"><span>Memory</span><span class="val" id="s-mem">—</span></div>
+      <div class="stat-row"><span>Episodes</span><span class="val" id="s-ep">—</span></div>
+      <div class="stat-row"><span>Knowledge</span><span class="val" id="s-kb">—</span></div>
+      <div class="stat-row"><span>Skills</span><span class="val" id="s-sk">—</span></div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Smart Home</h3>
+      <div id="devices-list">
+        <div class="stat-row" style="color:var(--muted);font-size:0.75rem">
+          Connecting to hub...
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Autonomous Goals</h3>
+      <div id="goals-list">
+        <div style="color:var(--muted);font-size:0.75rem">Loading...</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Quick Commands</h3>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <button class="voice-btn" onclick="sendMessage('What is the current weather?')">Weather</button>
+        <button class="voice-btn" onclick="sendMessage('What are the latest news headlines?')">News</button>
+        <button class="voice-btn" onclick="sendMessage('What have you learned today?')">Daily Summary</button>
+        <button class="voice-btn" onclick="sendMessage('Show system status')">Status</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chat -->
+  <div id="chat-area">
+    <div id="messages">
+      <div class="msg notification">
+        <div class="bubble">Connecting to NEXUS...</div>
+      </div>
+    </div>
+    <div id="input-bar">
+      <textarea
+        id="user-input"
+        placeholder="Talk to NEXUS... (Enter to send, Shift+Enter for newline)"
+        rows="1"
+      ></textarea>
+      <button id="send-btn" onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+  <!-- Right Panel: World State -->
+  <div id="right-panel">
+    <div class="sidebar-section">
+      <h3>Real-Time World</h3>
+    </div>
+    <div class="weather-card">
+      <div class="temp" id="weather-temp">—°</div>
+      <div class="condition" id="weather-cond">Weather loading...</div>
+      <div class="condition" id="weather-loc" style="margin-top:2px;font-size:0.7rem">—</div>
+    </div>
+    <div class="sidebar-section">
+      <h3>Live News</h3>
+    </div>
+    <div id="news-list">
+      <div class="news-item">Loading news...</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+let ws = null;
+let isThinking = false;
+let currentBubble = null;
+let reconnectDelay = 1000;
+const MAX_RECONNECT = 15000;
+
+// ── WebSocket ─────────────────────────────────────────────────────────────────
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws/chat`);
+
+  ws.onopen = () => {
+    setPill('pill-status', 'Online', 'online');
+    reconnectDelay = 1000;
+    showNotification('NEXUS connected.', 'low');
+  };
+
+  ws.onmessage = (event) => {
+    const msg = JSON.parse(event.data);
+    handleMessage(msg);
+  };
+
+  ws.onclose = () => {
+    setPill('pill-status', 'Reconnecting...', '');
+    setTimeout(connect, reconnectDelay);
+    reconnectDelay = Math.min(reconnectDelay * 2, MAX_RECONNECT);
+  };
+
+  ws.onerror = () => ws.close();
+}
+
+function handleMessage(msg) {
+  switch (msg.type) {
+    case 'system':
+      showNotification(msg.data, 'low');
+      break;
+    case 'start':
+      currentBubble = addNexusBubble('');
+      isThinking = true;
+      document.getElementById('send-btn').disabled = true;
+      break;
+    case 'token':
+      if (currentBubble) {
+        currentBubble._raw = (currentBubble._raw || '') + msg.data;
+        currentBubble.innerHTML = renderMarkdown(currentBubble._raw);
+        scrollToBottom();
+      }
+      break;
+    case 'done':
+      isThinking = false;
+      document.getElementById('send-btn').disabled = false;
+      currentBubble = null;
+      break;
+    case 'notification':
+      showNotification(msg.data, msg.severity || 'low');
+      break;
+    case 'error':
+      showNotification('Error: ' + msg.data, 'high');
+      isThinking = false;
+      document.getElementById('send-btn').disabled = false;
+      break;
+  }
+}
+
+// ── Send message ──────────────────────────────────────────────────────────────
+function sendMessage(text) {
+  const input = document.getElementById('user-input');
+  const message = text || input.value.trim();
+  if (!message || isThinking || !ws || ws.readyState !== WebSocket.OPEN) return;
+
+  addUserBubble(message);
+  ws.send(JSON.stringify({ message }));
+  input.value = '';
+  input.style.height = 'auto';
+  if (!text) input.focus();
+}
+
+// ── Message rendering ─────────────────────────────────────────────────────────
+function addUserBubble(text) {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg user';
+  div.innerHTML = `
+    <div class="msg-label">You</div>
+    <div class="bubble">${escapeHtml(text)}</div>
+  `;
+  msgs.appendChild(div);
+  scrollToBottom();
+}
+
+function addNexusBubble(text) {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg nexus';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble._raw = text;
+  bubble.innerHTML = text
+    ? renderMarkdown(text)
+    : '<div class="typing"><span></span><span></span><span></span></div>';
+  div.innerHTML = '<div class="msg-label">NEXUS</div>';
+  div.appendChild(bubble);
+  msgs.appendChild(div);
+  scrollToBottom();
+  return bubble;
+}
+
+function showNotification(text, severity) {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  const severityClass = ['high','critical'].includes(severity) ? ' alert' : '';
+  div.className = `msg notification${severityClass}`;
+  div.innerHTML = `<div class="bubble">${escapeHtml(text)}</div>`;
+  msgs.appendChild(div);
+  scrollToBottom();
+  // Auto-remove low-priority after 8s
+  if (severity === 'low') setTimeout(() => div.remove(), 8000);
+}
+
+// ── Markdown renderer (minimal) ───────────────────────────────────────────────
+function renderMarkdown(text) {
+  let html = escapeHtml(text);
+  // Code blocks
+  html = html.replace(/```(\w*)\n?([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+  // Inline code
+  html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+  // Bold
+  html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  // Italic
+  html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  // Headers
+  html = html.replace(/^### (.+)$/gm, '<strong style="color:var(--accent)">$1</strong>');
+  html = html.replace(/^## (.+)$/gm, '<strong style="font-size:1.05em">$1</strong>');
+  // Bullets
+  html = html.replace(/^- (.+)$/gm, '• $1');
+  // Newlines
+  html = html.replace(/\n/g, '<br>');
+  return html;
+}
+
+function escapeHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function scrollToBottom() {
+  const msgs = document.getElementById('messages');
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+// ── Input handling ────────────────────────────────────────────────────────────
+document.getElementById('user-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+document.getElementById('user-input').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 160) + 'px';
+});
+
+// ── Status polling ────────────────────────────────────────────────────────────
+function updateStatus() {
+  fetch('/api/status')
+    .then(r => r.json())
+    .then(d => {
+      setPill('pill-model', d.model || '—', d.model ? 'active' : '');
+      setPill('pill-memory', `${d.long_term_count || 0} mem`, 'active');
+
+      if (d.realtime) {
+        const rt = d.realtime;
+        if (rt.weather) {
+          document.getElementById('weather-temp').textContent =
+            rt.weather.temp !== undefined ? `${Math.round(rt.weather.temp)}°C` : '—°';
+          document.getElementById('weather-cond').textContent = rt.weather.condition || '';
+          document.getElementById('weather-loc').textContent = rt.weather.location || '';
+        }
+        if (rt.news && rt.news.length) {
+          const newsList = document.getElementById('news-list');
+          newsList.innerHTML = rt.news.slice(0,5).map(n =>
+            `<div class="news-item">
+              <div class="source">${escapeHtml(n.source||'')}</div>
+              ${escapeHtml(n.title||'')}
+            </div>`
+          ).join('');
+        }
+      }
+
+      if (d.smarthome && d.smarthome.devices) {
+        renderDevices(d.smarthome.devices);
+      }
+    })
+    .catch(() => {});
+}
+
+function updateSidebar() {
+  fetch('/api/memory').then(r => r.json()).then(d => {
+    setText('s-ep', d.episodes || 0);
+    setText('s-kb', d.knowledge_entries || 0);
+    setText('s-sk', d.skills || 0);
+  }).catch(()=>{});
+
+  fetch('/api/goals').then(r => r.json()).then(d => {
+    const list = document.getElementById('goals-list');
+    if (!d.goals || !d.goals.length) {
+      list.innerHTML = '<div style="color:var(--muted);font-size:0.75rem">No active goals</div>';
+      return;
+    }
+    list.innerHTML = d.goals.slice(0,5).map(g =>
+      `<div class="goal-item ${g.status==='active'?'active':''}">
+        ${escapeHtml(g.title.slice(0,45))}
+      </div>`
+    ).join('');
+  }).catch(()=>{});
+}
+
+function renderDevices(devices) {
+  const list = document.getElementById('devices-list');
+  if (!devices.length) {
+    list.innerHTML = '<div style="color:var(--muted);font-size:0.75rem">No devices found</div>';
+    return;
+  }
+  list.innerHTML = devices.map(d =>
+    `<div class="device-item" onclick="toggleDevice('${d.id}','${d.state}')">
+      <div class="device-dot ${d.state==='on'?'on':''}"></div>
+      <span>${escapeHtml(d.name)}</span>
+      <span style="margin-left:auto;color:var(--muted);font-size:0.7rem">${d.state||'?'}</span>
+    </div>`
+  ).join('');
+}
+
+function toggleDevice(id, currentState) {
+  const action = currentState === 'on' ? 'turn_off' : 'turn_on';
+  fetch('/api/smarthome/cmd', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({device: id, action})
+  }).then(() => updateStatus());
+}
+
+// ── Clock ─────────────────────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  setPill('pill-time', now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}), 'active');
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function setPill(id, text, cls) {
+  const el = document.getElementById(id);
+  if (el) {
+    el.textContent = text;
+    el.className = 'pill ' + (cls||'');
+  }
+}
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+connect();
+updateStatus();
+updateSidebar();
+updateClock();
+setInterval(updateStatus, 10000);
+setInterval(updateSidebar, 30000);
+setInterval(updateClock, 1000);
+</script>
+</body>
+</html>
