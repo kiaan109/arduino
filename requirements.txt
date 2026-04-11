@@ -1,22 +1,26 @@
-# NEXUS Self-Learning AI - Dependencies
+# NEXUS Self-Learning Autonomous AI — Dependencies
 # Install with: pip install -r requirements.txt
 
 # ---- Core (Required) ----
-aiohttp>=3.9.0            # Async HTTP client for Ollama API
-requests>=2.31.0          # Sync HTTP fallback
+aiohttp>=3.9.0               # Async HTTP client for Ollama API
+requests>=2.31.0             # Sync HTTP fallback
 
 # ---- CLI Interface ----
-rich>=13.7.0              # Beautiful terminal output
+rich>=13.7.0                 # Beautiful terminal output, panels, tables
 
-# ---- Vector Memory (Optional but recommended) ----
-chromadb>=0.4.22          # Persistent vector database for long-term memory
-sentence-transformers>=2.5.0  # Local text embeddings (all-MiniLM-L6-v2)
+# ---- Voice (JARVIS-style TTS) ----
+pyttsx3>=2.90               # Offline text-to-speech engine
+
+# ---- Vector Memory (Recommended) ----
+chromadb>=0.4.22             # Persistent vector DB for semantic memory
+sentence-transformers>=2.5.0 # Local embeddings (all-MiniLM-L6-v2, ~80MB)
 
 # ---- System Monitoring ----
-psutil>=5.9.0             # CPU, memory, disk info
+psutil>=5.9.0               # CPU, RAM, disk, battery, temperature
 
-# ---- Utilities ----
-pydantic>=2.5.0           # Data validation
+# ---- Data & Utilities ----
+pydantic>=2.5.0             # Data validation
 
 # ---- Optional: GPU acceleration ----
-# torch>=2.1.0            # Uncomment if you have a GPU for faster embeddings
+# torch>=2.1.0              # Uncomment if you have NVIDIA GPU
+# For Apple Silicon: torch is pre-installed with MPS support

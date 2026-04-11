@@ -45,35 +45,55 @@ HELP_TEXT = """
   /knowledge     - Show knowledge base stats
   /skills        - List learned skills
   /tools         - List available tools
+  /goals         - Show autonomous goals
+  /curiosity     - Show curiosity engine stats
+  /system        - Show system resource stats
   /clear         - Clear conversation context
   /reflect       - Trigger a self-reflection cycle
   /learn         - Trigger manual learning from history
   /model <name>  - Switch LLM model
+  /voice on|off  - Toggle TTS voice
   /exit, /quit   - Exit NEXUS
 
 [bold yellow]Tips:[/bold yellow]
-  - NEXUS learns from every conversation
+  - NEXUS learns from every conversation AND autonomously in background
   - Ask it to use tools: "search the web for...", "calculate..."
   - Complex tasks trigger autonomous planning automatically
   - Memories persist between sessions
+  - Run python daemon.py for fully autonomous mode (no user needed)
 """
 
 SLASH_COMMANDS = {
     "/help", "/status", "/memory", "/knowledge", "/skills",
-    "/tools", "/clear", "/reflect", "/learn", "/exit", "/quit",
+    "/tools", "/goals", "/curiosity", "/system",
+    "/clear", "/reflect", "/learn", "/voice", "/exit", "/quit",
 }
 
 
 class NexusCLI:
     """
     Rich terminal interface for NEXUS.
-    Handles streaming output, command dispatch, and UI rendering.
+    Handles streaming output, command dispatch, UI rendering,
+    and displays proactive autonomous notifications inline.
     """
 
-    def __init__(self, engine: NexusEngine):
+    def __init__(
+        self,
+        engine: NexusEngine,
+        daemon=None,
+        persona=None,
+        voice=None,
+    ):
         self.engine = engine
+        self.daemon = daemon
+        self.persona = persona
+        self.voice = voice
         self.console = Console(highlight=True) if HAS_RICH else None
         self._input_history: list = []
+
+        # Register notification callback if daemon is running
+        if daemon:
+            daemon.notifier.register_callback(self._show_notification)
 
     def print(self, text: str, style: str = ""):
         if HAS_RICH and self.console:
@@ -81,19 +101,41 @@ class NexusCLI:
         else:
             print(text)
 
+    def _show_notification(self, notif):
+        """Display autonomous notification inline."""
+        color_map = {
+            "low": "cyan", "medium": "yellow",
+            "high": "red", "critical": "bold red"
+        }
+        color = color_map.get(notif.severity, "white")
+        if HAS_RICH and self.console:
+            self.console.print(
+                f"\n[{color}][NEXUS][/{color}] {notif.message}",
+                highlight=False,
+            )
+        else:
+            print(f"\n[NEXUS] {notif.message}")
+
     def print_banner(self):
         if HAS_RICH and self.console:
+            name = self.persona.name if self.persona else "NEXUS"
+            autonomous_note = (
+                "[green]Autonomous mode ON[/green]" if self.daemon
+                else "[dim]Autonomous daemon: run python daemon.py[/dim]"
+            )
             self.console.print(
                 Panel(
                     Text(NEXUS_BANNER, style="bold cyan", justify="center"),
-                    subtitle="[dim]Self-Learning Autonomous AI • Running Locally[/dim]",
+                    subtitle=f"[dim]Self-Learning Autonomous AI • {autonomous_note}[/dim]",
                     border_style="cyan",
                 )
             )
             model = self.engine.llm.active_model or "loading..."
+            voice_status = "On" if (self.voice and getattr(self.voice, 'is_available', False)) else "Off"
             self.console.print(
                 f"[dim]Model: [cyan]{model}[/cyan]  |  "
                 f"Session: [cyan]{self.engine.session_id}[/cyan]  |  "
+                f"Voice: [cyan]{voice_status}[/cyan]  |  "
                 f"Type [yellow]/help[/yellow] for commands[/dim]\n"
             )
         else:
@@ -243,6 +285,19 @@ class NexusCLI:
                 for m in models:
                     marker = " [green](active)[/green]" if m == self.engine.llm.active_model else ""
                     self.print(f"  {m}{marker}")
+
+        elif command == "/goals":
+            self._show_goals()
+
+        elif command == "/curiosity":
+            self._show_curiosity()
+
+        elif command == "/system":
+            self._show_system()
+
+        elif command == "/voice":
+            await self._handle_voice(args)
+
         else:
             self.print(f"[yellow]Unknown command: {command}. Type /help for commands.[/yellow]")
 
@@ -310,10 +365,68 @@ class NexusCLI:
         for t in tools:
             self.print(f"  [bold]{t['name']}[/bold] - {t['description']}")
 
+    def _show_goals(self):
+        if not self.daemon:
+            self.print("[dim]Autonomous daemon not running. Start with: python daemon.py[/dim]")
+            return
+        goals = self.daemon.self_director.list_goals()
+        if not goals:
+            self.print("[dim]No active goals.[/dim]")
+            return
+        self.print(f"[cyan]Autonomous Goals ({len(goals)}):[/cyan]")
+        for g in goals:
+            status_color = {"pending": "yellow", "active": "green", "done": "dim"}.get(g["status"], "white")
+            self.print(
+                f"  [{status_color}][{g['status']}][/{status_color}] "
+                f"[bold]{g['title']}[/bold] [dim](priority {g['priority']}, {g['attempts']} attempts)[/dim]"
+            )
+
+    def _show_curiosity(self):
+        if not self.daemon:
+            self.print("[dim]Autonomous daemon not running.[/dim]")
+            return
+        stats = self.daemon.curiosity.stats()
+        self.print("[cyan]Curiosity Engine:[/cyan]")
+        for k, v in stats.items():
+            self.print(f"  {k}: {v}")
+
+    def _show_system(self):
+        if not self.daemon:
+            # Show basic stats without daemon
+            from nexus.monitor.system_watch import SystemWatcher
+            watcher = SystemWatcher()
+            stats = watcher.current_stats()
+        else:
+            stats = self.daemon.system_watcher.current_stats()
+
+        self.print("[cyan]System Resources:[/cyan]")
+        for k, v in stats.items():
+            self.print(f"  {k}: {v}")
+
+    async def _handle_voice(self, args: str):
+        if not self.voice:
+            self.print("[dim]Voice engine not initialized. Restart with --voice flag.[/dim]")
+            return
+        if args.lower() == "off":
+            self.voice.enabled = False
+            self.print("[yellow]Voice: Off[/yellow]")
+        elif args.lower() == "on":
+            self.voice.enabled = True
+            self.print("[green]Voice: On[/green]")
+            await self.voice.speak("Voice activated.")
+        else:
+            status = "On" if self.voice.enabled else "Off"
+            self.print(f"[cyan]Voice status: {status}[/cyan]")
+            self.print("Usage: /voice on | /voice off")
+
     async def _shutdown(self):
         self.print("\n[dim]Saving session data and running final learning pass...[/dim]")
         try:
+            if self.daemon:
+                await self.daemon.stop()
             await self.engine.stop()
         except Exception:
             pass
+        if self.voice:
+            self.voice.stop()
         self.print("[cyan]NEXUS session ended. All memories saved.[/cyan]")
