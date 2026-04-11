@@ -1,26 +1,42 @@
-# NEXUS Self-Learning Autonomous AI — Dependencies
-# Install with: pip install -r requirements.txt
+# NEXUS Self-Learning Autonomous AI — Full Requirements
+# pip install -r requirements.txt
 
-# ---- Core (Required) ----
-aiohttp>=3.9.0               # Async HTTP client for Ollama API
+# ── Core (Required) ─────────────────────────────────────────────────────────
+aiohttp>=3.9.0               # Async HTTP for Ollama API
 requests>=2.31.0             # Sync HTTP fallback
 
-# ---- CLI Interface ----
-rich>=13.7.0                 # Beautiful terminal output, panels, tables
+# ── Web Server ───────────────────────────────────────────────────────────────
+fastapi>=0.109.0             # Web framework
+uvicorn[standard]>=0.27.0   # ASGI server (WebSocket support)
+python-multipart>=0.0.7     # Form data parsing
 
-# ---- Voice (JARVIS-style TTS) ----
-pyttsx3>=2.90               # Offline text-to-speech engine
+# ── CLI Interface ────────────────────────────────────────────────────────────
+rich>=13.7.0                 # Terminal UI
 
-# ---- Vector Memory (Recommended) ----
-chromadb>=0.4.22             # Persistent vector DB for semantic memory
-sentence-transformers>=2.5.0 # Local embeddings (all-MiniLM-L6-v2, ~80MB)
+# ── Voice (JARVIS TTS) ───────────────────────────────────────────────────────
+pyttsx3>=2.90                # Offline text-to-speech
 
-# ---- System Monitoring ----
-psutil>=5.9.0               # CPU, RAM, disk, battery, temperature
+# ── Voice Input (Robot) ─────────────────────────────────────────────────────
+# SpeechRecognition>=3.10.0  # Microphone input (uncomment for robot)
+# openai-whisper>=20231117   # Speech-to-text (uncomment for robot)
+# pyaudio>=0.2.14            # Audio capture (uncomment for robot)
 
-# ---- Data & Utilities ----
-pydantic>=2.5.0             # Data validation
+# ── Vision (Robot) ───────────────────────────────────────────────────────────
+# opencv-python-headless>=4.9.0  # Camera + object detection (uncomment for robot)
 
-# ---- Optional: GPU acceleration ----
-# torch>=2.1.0              # Uncomment if you have NVIDIA GPU
-# For Apple Silicon: torch is pre-installed with MPS support
+# ── Robot Hardware ───────────────────────────────────────────────────────────
+# pyserial>=3.5              # Arduino serial communication (uncomment for robot)
+
+# ── Smart Home ───────────────────────────────────────────────────────────────
+# paho-mqtt>=1.6.1           # MQTT for local IoT devices (uncomment if using MQTT)
+
+# ── Vector Memory (Recommended) ──────────────────────────────────────────────
+chromadb>=0.4.22             # Persistent vector DB
+sentence-transformers>=2.5.0 # Local embeddings (all-MiniLM-L6-v2)
+
+# ── System Monitoring ────────────────────────────────────────────────────────
+psutil>=5.9.0                # CPU, RAM, disk, battery
+
+# ── Utilities ────────────────────────────────────────────────────────────────
+pydantic>=2.5.0              # Data validation
+python-dotenv>=1.0.0         # .env file support
