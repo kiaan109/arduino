@@ -1,0 +1,224 @@
+:root {
+  --bg: #f4f5f7;
+  --panel: #ffffff;
+  --text: #1a1d23;
+  --muted: #667085;
+  --border: #e3e5e9;
+  --accent: #2563eb;
+  --accent-soft: #dbe6fe;
+  --danger: #dc2626;
+  --good: #16a34a;
+  --radius: 10px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.06);
+}
+
+:root[data-theme="dark"] {
+  --bg: #0f1115;
+  --panel: #171a21;
+  --text: #eceef1;
+  --muted: #9aa3af;
+  --border: #2a2e37;
+  --accent: #5b8def;
+  --accent-soft: #1f2b45;
+  --danger: #f87171;
+  --good: #4ade80;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  transition: background 0.2s, color 0.2s;
+}
+
+.app {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 20px 60px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+  gap: 12px;
+}
+
+.brand { display: flex; gap: 12px; align-items: flex-start; }
+.brand-icon { font-size: 28px; line-height: 1; }
+h1 { font-size: 20px; margin: 0 0 2px; }
+.subtitle { margin: 0; color: var(--muted); font-size: 13px; max-width: 520px; }
+
+.notice {
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--text);
+  margin-bottom: 20px;
+  line-height: 1.5;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 18px;
+  margin-bottom: 20px;
+}
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.panel-head h2 { margin: 0; font-size: 16px; }
+.panel-head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.btn {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.btn:hover { background: var(--accent-soft); }
+.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; border-color: transparent; font-size: 16px; padding: 6px 8px; }
+.btn.small { padding: 4px 8px; font-size: 12px; }
+.btn.danger { color: var(--danger); }
+.file-btn { display: inline-flex; align-items: center; }
+
+.table-wrap { overflow-x: auto; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th {
+  text-align: left;
+  color: var(--muted);
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+  padding: 8px 8px;
+  white-space: nowrap;
+}
+tbody td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+tbody tr:hover { background: var(--accent-soft); }
+
+td input, td select {
+  width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  padding: 6px 6px;
+  border-radius: 6px;
+  font-family: inherit;
+}
+td input:hover, td select:hover { border-color: var(--border); }
+td input:focus, td select:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--panel);
+}
+
+.col-price input { text-align: right; }
+.col-qty input { text-align: center; width: 56px; }
+.col-sub { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.col-actions { white-space: nowrap; text-align: right; }
+.col-url a.amazon-link { font-size: 12px; color: var(--accent); text-decoration: none; margin-left: 4px; }
+
+tfoot .total-label { text-align: right; font-weight: 600; padding: 10px 8px; }
+tfoot .total-value { text-align: right; font-weight: 700; font-size: 15px; padding: 10px 8px; }
+
+.budget-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 13px;
+}
+.budget-row input {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  background: var(--bg);
+  color: var(--text);
+  width: 140px;
+}
+.budget-delta { font-weight: 600; }
+.budget-delta.over { color: var(--danger); }
+.budget-delta.under { color: var(--good); }
+
+.chart-controls { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px; }
+.chart-controls select {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.chart-host { min-height: 220px; display: flex; align-items: center; justify-content: center; }
+.empty-state { color: var(--muted); font-size: 13px; text-align: center; }
+
+svg.chart { width: 100%; height: 240px; }
+svg.chart .grid-line { stroke: var(--border); stroke-width: 1; }
+svg.chart .price-line { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg.chart .price-area { fill: var(--accent); opacity: 0.08; }
+svg.chart .price-dot { fill: var(--accent); }
+svg.chart text { fill: var(--muted); font-size: 10px; }
+
+.modal {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.45);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 50;
+}
+.modal.hidden { display: none; }
+.modal-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  width: 92%;
+  max-width: 520px;
+  box-shadow: var(--shadow);
+}
+.modal-card h3 { margin: 0 0 8px; font-size: 16px; }
+.modal-hint { color: var(--muted); font-size: 12px; margin: 0 0 10px; line-height: 1.5; }
+.modal-hint code { background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+#importText {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  padding: 10px;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  resize: vertical;
+}
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+
+@media (max-width: 640px) {
+  .topbar { flex-direction: column; }
+  .col-cat, .col-sub { display: none; }
+}

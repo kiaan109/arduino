@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PC Build Price Tracker</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon">🖥️</span>
+      <div>
+        <h1>PC Build Price Tracker</h1>
+        <p class="subtitle">Track your build's Amazon.in prices over time — fully editable, saved on this device.</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="themeToggle" class="btn ghost" title="Toggle theme">🌙</button>
+    </div>
+  </header>
+
+  <section class="notice">
+    <strong>Note:</strong> Amazon.in prices are the same nationwide — there's no separate "Ahmedabad price," only delivery estimates differ by pincode. This tool doesn't scrape Amazon automatically (that requires a paid API/violates their terms); instead, each time you check a price and click <em>Log</em>, it saves a real data point so a genuine history builds up for your build.
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Your Parts</h2>
+      <div class="panel-head-actions">
+        <button id="addRowBtn" class="btn primary">+ Add Part</button>
+        <button id="importBtn" class="btn">Bulk Import</button>
+        <button id="exportBtn" class="btn">Export</button>
+        <label class="btn file-btn">
+          Import JSON
+          <input id="importFile" type="file" accept="application/json" hidden />
+        </label>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table id="partsTable">
+        <thead>
+          <tr>
+            <th class="col-cat">Category</th>
+            <th class="col-name">Name</th>
+            <th class="col-url">Amazon.in Link / ASIN</th>
+            <th class="col-price">Price (₹)</th>
+            <th class="col-qty">Qty</th>
+            <th class="col-sub">Subtotal</th>
+            <th class="col-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="partsBody"></tbody>
+        <tfoot>
+          <tr>
+            <td colspan="5" class="total-label">Total</td>
+            <td id="totalCell" class="total-value">₹0</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <div class="budget-row">
+      <label for="budgetInput">Budget (₹)</label>
+      <input id="budgetInput" type="number" min="0" placeholder="e.g. 120000" />
+      <span id="budgetDelta" class="budget-delta"></span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Price History</h2>
+    </div>
+    <div class="chart-controls">
+      <label for="chartSelect">Show history for:</label>
+      <select id="chartSelect">
+        <option value="__total__">Total build cost</option>
+      </select>
+    </div>
+    <div id="chartHost" class="chart-host">
+      <p class="empty-state">No price logs yet. Click <em>Log</em> next to a part after checking its price on Amazon.</p>
+    </div>
+  </section>
+
+</div>
+
+<div id="importModal" class="modal hidden">
+  <div class="modal-card">
+    <h3>Bulk import parts</h3>
+    <p class="modal-hint">Paste lines like <code>Category: Product name</code> or <code>Category, Product name, Price</code> — one part per line. Works great pasted straight from a PCPartPicker list.</p>
+    <textarea id="importText" rows="10" placeholder="CPU: AMD Ryzen 5 7600
+Motherboard: MSI B650 Gaming Plus WiFi
+GPU: NVIDIA RTX 4060
+RAM: Corsair Vengeance 32GB DDR5
+Storage: Samsung 980 Pro 1TB NVMe"></textarea>
+    <div class="modal-actions">
+      <button id="importCancel" class="btn">Cancel</button>
+      <button id="importConfirm" class="btn primary">Import</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
