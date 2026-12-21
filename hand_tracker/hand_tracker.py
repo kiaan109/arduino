@@ -41,19 +41,19 @@ import urllib.request
 try:
     import cv2
 except ImportError:
-    sys.exit("OpenCV is missing. Run:  pip install -r requirements.txt")
+    sys.exit("OpenCV is missing. Run:  pip install mediapipe opencv-contrib-python pyserial")
 
 try:
     import mediapipe as mp
     from mediapipe.tasks.python import BaseOptions, vision
 except ImportError:
-    sys.exit("MediaPipe is missing. Run:  pip install -r requirements.txt")
+    sys.exit("MediaPipe is missing. Run:  pip install mediapipe opencv-contrib-python pyserial")
 
 try:
     import serial
     from serial.tools import list_ports
 except ImportError:
-    sys.exit("pyserial is missing. Run:  pip install -r requirements.txt")
+    sys.exit("pyserial is missing. Run:  pip install mediapipe opencv-contrib-python pyserial")
 
 
 # ---------------------------------------------------------------------------
@@ -483,7 +483,7 @@ def main():
             if not port:
                 print("No Arduino found. Ports I can see:",
                       ", ".join(p.device for p in ports) or "none")
-                print("Use --port to pick one. Running in preview mode for now.")
+                print("Set ARDUINO_PORT at the top of this file (or use --port). Running in preview mode for now.")
         if port:
             link = connect_arduino(port, args.baud)
     limits = link.limits if link and link.limits else DEFAULT_LIMITS
@@ -492,8 +492,8 @@ def main():
         camera = CameraStream(parse_source(args.source))
     except RuntimeError as error:
         print(error)
-        print("Try another --source number (see --list-cameras), check the stream address\n"
-              "in your iPad app, and make sure the iPad and computer are on the same Wi-Fi.")
+        print("Check the CAMERA setting at the top of this file: open that address in your\n"
+              "web browser to test it, and make sure the iPad and laptop are on the same Wi-Fi.")
         if link:
             link.close()
         return
