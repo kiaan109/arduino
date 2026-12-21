@@ -1,0 +1,4 @@
+# Install with:  pip install -r requirements.txt
+mediapipe>=0.10.14        # hand tracking (it also installs OpenCV: opencv-contrib-python)
+opencv-contrib-python     # OpenCV camera + drawing. Don't also install "opencv-python"
+pyserial>=3.5             # USB serial link to the Arduino

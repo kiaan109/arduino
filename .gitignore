@@ -1,0 +1,9 @@
+# Hand-tracking model, downloaded automatically on first run
+hand_tracker/hand_landmarker.task
+hand_tracker/hand_landmarker.task.part
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
