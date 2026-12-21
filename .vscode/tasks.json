@@ -1,0 +1,36 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Run hand tracker",
+            "detail": "Shift+Cmd+B (Windows: Ctrl+Shift+B). Watches your hand and moves the arm.",
+            "type": "process",
+            "command": "python3",
+            "windows": { "command": "python" },
+            "args": ["${workspaceFolder}/hand_tracker/hand_tracker.py"],
+            "group": { "kind": "build", "isDefault": true },
+            "presentation": { "reveal": "always", "focus": true, "panel": "dedicated", "clear": true },
+            "problemMatcher": []
+        },
+        {
+            "label": "Preview only (no Arduino)",
+            "detail": "Shows the hand tracking without sending anything to the Uno.",
+            "type": "process",
+            "command": "python3",
+            "windows": { "command": "python" },
+            "args": ["${workspaceFolder}/hand_tracker/hand_tracker.py", "--no-serial"],
+            "presentation": { "reveal": "always", "focus": true, "panel": "dedicated", "clear": true },
+            "problemMatcher": []
+        },
+        {
+            "label": "Find camera numbers",
+            "detail": "Lists cameras by number, if the iPad is used as a webcam.",
+            "type": "process",
+            "command": "python3",
+            "windows": { "command": "python" },
+            "args": ["${workspaceFolder}/hand_tracker/hand_tracker.py", "--list-cameras"],
+            "presentation": { "reveal": "always", "focus": true, "panel": "dedicated", "clear": true },
+            "problemMatcher": []
+        }
+    ]
+}

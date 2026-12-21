@@ -1,74 +1,133 @@
 #!/usr/bin/env python3
 """
-Hand-Controlled Robotic Arm (computer side)
-===========================================
+Hand-Controlled Robotic Arm (laptop side)
 
-Watches your hand through a camera (your iPad, or any webcam) with OpenCV,
-finds 21 points on it with MediaPipe, turns those points into servo angles
-and sends them to the Arduino running robotic_arm.ino.
+Watches your hand through the iPad camera with OpenCV, finds 21 points on it
+with MediaPipe, and sends servo angles to the Arduino Uno over its USB cable.
 
-    Move hand left / right     ->  Base turns
-    Move hand up / down        ->  Shoulder lifts
-    Move hand closer / farther ->  Elbow reaches
-    Tilt hand left / right     ->  Wrist turns
-    Pinch thumb + index finger ->  Gripper closes
-
-Examples:
-    python hand_tracker.py                          # webcam 0, Arduino found automatically
-    python hand_tracker.py --source 1               # iPad used as a webcam (Camo, Iriun...)
-    python hand_tracker.py --source http://192.168.1.23:4747/video   # iPad camera over Wi-Fi
-    python hand_tracker.py --port COM3              # choose the Arduino port yourself
-    python hand_tracker.py --no-serial              # just watch the tracking, no Arduino
-    python hand_tracker.py --list-cameras           # find which number your iPad camera is
-
-Keys in the video window:
-    q / Esc   quit (the arm goes back to HOME)
-    space     pause / resume sending to the arm
-    h         send the arm HOME and pause
-    m         mirror the picture on / off
+To run it: open the Robotic_Arm folder in VS Code and press Shift+Cmd+B
+(Windows: Ctrl+Shift+B). The first run installs OpenCV and MediaPipe by
+itself, which takes a few minutes. Keys in the video window:
+    q quit    space pause    h home    m mirror
 """
 
-import argparse
-import math
+# ---------------------------------------------------------------------------
+# YOUR SETTINGS
+# ---------------------------------------------------------------------------
+
+# Where the picture comes from. Your iPad over Wi-Fi: paste the address your
+# iPad camera app shows, between the quotes, e.g. "http://192.168.1.23:4747/video".
+# iPad used as a webcam (or the laptop's own camera): a number, "0", "1" or "2".
+CAMERA = "0"
+
+# The Uno's USB port. None = find it automatically. Or set it yourself, e.g.
+# "/dev/cu.usbmodem1101" on a Mac or "COM3" on Windows (the Arduino IDE shows
+# it under Tools > Port).
+ARDUINO_PORT = None
+
+
+# ---------------------------------------------------------------------------
+# First-run setup: installs OpenCV, MediaPipe and pySerial by itself
+# ---------------------------------------------------------------------------
+
+import importlib
+import importlib.util
 import os
 import shutil
-import ssl
+import signal
+import subprocess
 import sys
-import threading
-import time
-import urllib.request
 
-try:
-    import cv2
-except ImportError:
-    sys.exit("OpenCV is missing. Run:  pip install mediapipe opencv-contrib-python pyserial")
+PACKAGES = ["mediapipe", "opencv-contrib-python", "pyserial"]
+SETUP_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".venv")
 
-try:
-    import mediapipe as mp
-    from mediapipe.tasks.python import BaseOptions, vision
-except ImportError:
-    sys.exit("MediaPipe is missing. Run:  pip install mediapipe opencv-contrib-python pyserial")
 
-try:
-    import serial
-    from serial.tools import list_ports
-except ImportError:
-    sys.exit("pyserial is missing. Run:  pip install mediapipe opencv-contrib-python pyserial")
+def packages_installed():
+    return all(importlib.util.find_spec(name) for name in ("cv2", "mediapipe", "serial"))
+
+
+def setup_then_run():
+    """If OpenCV and MediaPipe aren't installed, puts them in a private Python
+    environment (the hidden .venv folder next to this file) and runs this
+    program inside it. Nothing outside this folder is changed."""
+    if packages_installed():
+        return
+    if sys.version_info < (3, 9):
+        sys.exit("This program needs Python 3.9 or newer. Install Python 3.12 from "
+                 "https://www.python.org/downloads/ and run it again.")
+
+    inside = os.path.realpath(sys.prefix) == os.path.realpath(SETUP_DIR)
+    if inside:
+        python = sys.executable
+    elif os.name == "nt":
+        python = os.path.join(SETUP_DIR, "Scripts", "python.exe")
+    else:
+        python = os.path.join(SETUP_DIR, "bin", "python")
+    finished = os.path.join(SETUP_DIR, "setup-finished")
+
+    if inside or not os.path.exists(finished):
+        print("First run: installing OpenCV and MediaPipe. This takes a few minutes, only once...\n")
+        try:
+            if not os.path.exists(python):
+                subprocess.check_call([sys.executable, "-m", "venv", SETUP_DIR])
+            subprocess.call([python, "-m", "pip", "install", "-q", "--upgrade", "pip"])
+            subprocess.check_call([python, "-m", "pip", "install", "--disable-pip-version-check", *PACKAGES])
+        except (OSError, subprocess.CalledProcessError):
+            if not inside:
+                shutil.rmtree(SETUP_DIR, ignore_errors=True)   # start clean next time
+            sys.exit("\nCould not install OpenCV and MediaPipe (see the messages above).\n"
+                     "Check the internet connection. If it still fails, your Python version doesn't\n"
+                     "suit MediaPipe: install Python 3.12 from https://www.python.org/downloads/\n"
+                     "and run this again.")
+        open(finished, "w").close()
+        print("\nSetup finished.\n")
+
+    if inside:
+        importlib.invalidate_caches()
+        return
+    program = subprocess.Popen([python, os.path.abspath(__file__), *sys.argv[1:]])
+    while True:
+        try:
+            sys.exit(program.wait())
+        except KeyboardInterrupt:
+            # Ctrl+C normally reaches the program too, which then sends the arm
+            # home and stops. If it hasn't stopped after 3 seconds, pass it on.
+            try:
+                program.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                if os.name == "nt":
+                    program.terminate()
+                else:
+                    program.send_signal(signal.SIGINT)
+            except KeyboardInterrupt:
+                pass
+
+
+if __name__ == "__main__":
+    setup_then_run()
+
+
+# ---------------------------------------------------------------------------
+# The program
+# ---------------------------------------------------------------------------
+
+import argparse  # noqa: E402  (these come after the setup above on purpose)
+import math  # noqa: E402
+import ssl  # noqa: E402
+import threading  # noqa: E402
+import time  # noqa: E402
+import urllib.request  # noqa: E402
+
+import cv2  # noqa: E402
+import mediapipe as mp  # noqa: E402
+import serial  # noqa: E402
+from mediapipe.tasks.python import BaseOptions, vision  # noqa: E402
+from serial.tools import list_ports  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
 # Settings you may want to tune
 # ---------------------------------------------------------------------------
-
-# Where the picture comes from. Your iPad over Wi-Fi: paste the address your
-# iPad camera app shows, e.g. "http://192.168.1.23:4747/video".
-# iPad used as a webcam (or a normal webcam): a number, "0", "1" or "2".
-CAMERA = "0"
-
-# The Uno's USB port. None = find it automatically. Or set it yourself,
-# e.g. "COM3" on Windows or "/dev/cu.usbmodem1101" on a Mac (the Arduino IDE
-# shows it under Tools > Port).
-ARDUINO_PORT = None
 
 JOINT_NAMES = ["Base", "Shoulder", "Elbow", "Wrist", "Gripper"]
 JOINT_HINTS = ["hand left/right", "hand up/down", "hand near/far", "tilt hand", "pinch"]

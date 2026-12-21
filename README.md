@@ -103,35 +103,27 @@ and put that number in the setting, e.g. `CAMERA = "1"`.
 Tips: a plain background and good light make tracking much steadier. Stand the iPad so your whole hand fits in the
 picture with some space around it.
 
-## 4. Install and run the Python program
+## 4. Run the OpenCV program in VS Code
 
-Install **Python 3.12** from [python.org](https://www.python.org/downloads/). On Windows, tick *"Add python.exe to PATH"*.
-Python 3.12 works on every computer. Newer versions also work, except on Intel Macs. Then, in a terminal:
+You don't need to type anything in a terminal. See [`START HERE.txt`](START%20HERE.txt) for the click-by-click version.
 
-```bash
-cd hand_tracker
-python -m venv venv                  # Mac/Linux: python3 -m venv venv
-venv\Scripts\activate                # Mac/Linux: source venv/bin/activate
-pip install -r requirements.txt
-```
+1. In VS Code, choose **File → Open Folder…** and pick this project folder. When asked whether you trust the authors,
+   click **Yes**, or the run shortcut stays switched off.
+2. Open `hand_tracker/hand_tracker.py` and put your iPad's address in the `CAMERA` line near the top (line 21).
+3. Press **⇧⌘B** (Windows: **Ctrl+Shift+B**), or choose **Terminal → Run Build Task…**.
 
-Try the tracking on its own first, without the Arduino:
+The first run installs OpenCV, MediaPipe and pySerial by itself into a private `.venv` folder inside `hand_tracker`.
+That takes a few minutes, once. It also downloads the 8 MB hand-tracking model. After that it starts in seconds.
+It needs Python 3.9 or newer. A Mac offers to install it the first time (a "command line developer tools" prompt),
+or you can install Python 3.12 from [python.org](https://www.python.org/downloads/).
 
-```bash
-python hand_tracker.py --no-serial
-```
+**Terminal → Run Task…** also offers *Preview only (no Arduino)* and *Find camera numbers*. If the Uno isn't found,
+set `ARDUINO_PORT` near the top of `hand_tracker.py` to the port the Arduino IDE shows under **Tools → Port**, e.g.
+`"/dev/cu.usbmodem1101"` (Windows: `"COM3"`).
 
-The first run downloads the hand-tracking model (about 8 MB). When your hand shows a green skeleton and the bars
-move, plug the Uno into the laptop with its USB cable, switch on the SMPS, and run it for real:
-
-```bash
-python hand_tracker.py               # uses the CAMERA setting; the Uno is found automatically
-```
-
-If the Uno isn't found, set `ARDUINO_PORT` at the top of `hand_tracker.py` to the port the Arduino IDE shows under
-**Tools → Port**, e.g. `ARDUINO_PORT = "COM3"` (Mac: `"/dev/cu.usbmodem1101"`). With both settings filled in you can
-also just press **Run** in IDLE or VS Code instead of typing commands. Command options such as `--source 1` and
-`--port COM3` still work and override the settings.
+Prefer a terminal? `python3 hand_tracker/hand_tracker.py` does the same, and options such as `--source 1`,
+`--port COM3` or `--no-serial` override the settings. `pip install -r hand_tracker/requirements.txt` installs the
+packages yourself, if you'd rather manage them.
 
 | Key (in the video window) | Does |
 |---|---|
@@ -163,8 +155,8 @@ All of these are near the top of `hand_tracker.py`:
 | `Could not open camera source` | Run `--list-cameras`. Check the address in the iPad app. Same Wi-Fi network? Is the webcam app open on the iPad? |
 | No cameras found on a Mac | System Settings → Privacy & Security → Camera → allow your Terminal app |
 | Arm lags behind your hand | Use the USB webcam option instead of Wi-Fi, improve the lighting, lower the resolution in the iPad app |
-| `pip install` fails on mediapipe | Use Python 3.12. Intel Macs need Python 3.9–3.12 |
-| `The function is not implemented` when the window opens | Two OpenCV packages are clashing: `pip uninstall -y opencv-python opencv-python-headless opencv-contrib-python`, then `pip install -r requirements.txt` again |
+| `Could not install OpenCV and MediaPipe` | Check the internet connection, or install Python 3.12 from python.org and run again. Intel Macs need Python 3.9–3.12 |
+| `The function is not implemented` when the window opens | Two OpenCV packages are clashing in a Python you set up yourself: `pip uninstall -y opencv-python opencv-python-headless`, or delete the `hand_tracker/.venv` folder and run again |
 | Linux: `libEGL.so.1: cannot open shared object file` | `sudo apt install libegl1 libgles2` |
 | Model download fails | Download [hand_landmarker.task](https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task) in a browser and put it in the `hand_tracker` folder |
 
