@@ -22,9 +22,10 @@
   arm without Python (set the baud rate to 115200).
 
   WIRING (see README.md for a diagram)
+    - Uno USB socket -> laptop (sends the angles and powers the Uno)
     - Servo signal wires (usually orange/yellow) -> pins listed in SERVO_PINS
-    - Servo power (red) -> + of a separate 5-6 V supply (NOT the Arduino 5V pin)
-    - Servo ground (brown/black) -> - of that supply AND an Arduino GND pin
+    - Servo power (red) -> SMPS +V, 5-6 V (NOT the Uno's 5V pin)
+    - Servo ground (brown/black) -> SMPS -V/COM AND an Uno GND pin
 */
 
 #include <Servo.h>

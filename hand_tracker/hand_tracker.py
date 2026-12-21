@@ -60,6 +60,16 @@ except ImportError:
 # Settings you may want to tune
 # ---------------------------------------------------------------------------
 
+# Where the picture comes from. Your iPad over Wi-Fi: paste the address your
+# iPad camera app shows, e.g. "http://192.168.1.23:4747/video".
+# iPad used as a webcam (or a normal webcam): a number, "0", "1" or "2".
+CAMERA = "0"
+
+# The Uno's USB port. None = find it automatically. Or set it yourself,
+# e.g. "COM3" on Windows or "/dev/cu.usbmodem1101" on a Mac (the Arduino IDE
+# shows it under Tools > Port).
+ARDUINO_PORT = None
+
 JOINT_NAMES = ["Base", "Shoulder", "Elbow", "Wrist", "Gripper"]
 JOINT_HINTS = ["hand left/right", "hand up/down", "hand near/far", "tilt hand", "pinch"]
 
@@ -439,11 +449,12 @@ def draw_panel(frame, angles, limits, measures, status, status_color, paused, fp
 
 def parse_arguments():
     parser = argparse.ArgumentParser(description="Control a servo robotic arm with your hand.")
-    parser.add_argument("--source", default="0",
+    parser.add_argument("--source", default=CAMERA,
                         help="camera number (0, 1, 2...) or stream address such as "
-                             "http://192.168.1.23:4747/video (default: 0)")
-    parser.add_argument("--port", help="Arduino serial port, e.g. COM3 or /dev/cu.usbmodem1101 "
-                                       "(default: found automatically)")
+                             "http://192.168.1.23:4747/video (default: CAMERA setting)")
+    parser.add_argument("--port", default=ARDUINO_PORT,
+                        help="Arduino serial port, e.g. COM3 or /dev/cu.usbmodem1101 "
+                             "(default: ARDUINO_PORT setting, else found automatically)")
     parser.add_argument("--baud", type=int, default=115200)
     parser.add_argument("--no-serial", action="store_true", help="don't talk to an Arduino")
     parser.add_argument("--mirror", action=argparse.BooleanOptionalAction, default=True,

@@ -3,9 +3,10 @@
 Move your hand in front of your iPad's camera and a 5-servo robotic arm copies you.
 
 ```
- iPad camera  ──Wi-Fi or USB──▶  Computer: hand_tracker.py  ──USB cable──▶  Arduino: robotic_arm.ino  ──▶  5 servos
-                                 (OpenCV + MediaPipe find                      (Servo.h moves each
-                                  your hand, work out angles)                   servo smoothly)
+ iPad camera  ──Wi-Fi──▶  Laptop: hand_tracker.py  ──USB cable──▶  Arduino Uno: robotic_arm.ino  ──▶  5 servos
+                          (OpenCV + MediaPipe find                    (Servo.h moves each               ▲
+                           your hand, work out angles)                 servo smoothly)                   │
+                                                                                          SMPS powers the servos
 ```
 
 An Arduino is far too small to run OpenCV, so the work is split in two:
@@ -25,9 +26,10 @@ An Arduino is far too small to run OpenCV, so the work is split in two:
 
 ## 1. Parts and wiring
 
-- Arduino Uno (or Nano/Mega) and its USB cable
+- Arduino Uno and its USB cable. The cable carries the data from the laptop **and** powers the Uno.
 - 5 hobby servos (SG90, MG90S, MG996R...) on an arm frame
-- **A separate 5–6 V power supply for the servos.** About 2 A for small SG90s, 5 A or more for MG996Rs.
+- **A 5 V (or 6 V) SMPS for the servos.** About 2 A for small SG90s, 5–10 A for MG996Rs.
+  If your SMPS gives 12 V, put a buck converter set to 5–6 V between it and the servos: 12 V burns servos out.
 - Jumper wires (a breadboard or servo shield makes it easier)
 
 ```
@@ -39,15 +41,20 @@ An Arduino is far too small to run OpenCV, so the work is split in two:
   pin 9   ──────────────────────  Wrist     signal
   pin 10  ──────────────────────  Gripper   signal
 
-  GND  ───────────┐
+  Uno GND ────────┐
                   ├─────────────  every servo's ground  (brown / black wire)
-  supply  − ──────┘
-  supply  + ────────────────────  every servo's power   (red wire)
+  SMPS  −V / COM ─┘
+  SMPS  +V  ────────────────────  every servo's power   (red wire)
+
+  Uno USB socket ───────────────  laptop  (data + power for the Uno)
 ```
 
-> **Don't power the servos from the Arduino's 5V pin.** Five servos draw far more current than it can give. The
-> Arduino keeps resetting and the arm twitches. The supply's `−` **must** also connect to an Arduino `GND` pin,
-> or the signal wires don't work. A 470–1000 µF capacitor across the supply's `+` and `−` helps too.
+> **Only the signal wires go to the Uno's pins.** The servos' red wires go straight to the SMPS `+V`, never to the
+> Uno's 5V pin: five servos draw far more current than the Uno can give, so it would keep resetting. Don't connect
+> the SMPS `+V` to the Uno at all. The SMPS `−V`/COM **must** connect to an Uno `GND` pin, or the signal wires don't
+> work. A 470–1000 µF capacitor across the SMPS `+V` and `−V` helps too.
+>
+> The SMPS's other side is mains electricity: keep its screw terminals covered and have an adult check that wiring.
 
 ## 2. Upload the Arduino sketch
 
@@ -70,23 +77,28 @@ The defaults are deliberately narrow. Widen them a little at a time, using the S
 its arm's mechanical stop gets hot and can burn out. The Arduino never moves a servo outside these limits,
 whatever it is sent. The Python program also reads them automatically, so you only change them here.
 
-## 3. Get the iPad camera onto your computer
+## 3. Connect the iPad camera to the laptop wirelessly
 
-Pick **one** of these:
+This is the only wireless link: the iPad sends its camera picture to the laptop over Wi-Fi. Put the iPad and the
+laptop on **the same Wi-Fi network**, then pick **one** of these:
 
-**A. iPad as a webcam (least lag).** Install a webcam app on the iPad and its companion program on your
-computer, for example *Camo*, *Iriun Webcam* or *DroidCam*. Use a USB cable if the app supports one. The iPad then
-appears as a normal webcam. To find its number:
+**A. Wi-Fi stream address (nothing to install on the laptop).** Use an iPad app that streams the camera over Wi-Fi
+and shows you an address. DroidCam, for example, shows something like `http://192.168.1.23:4747/video`. Put that
+address in the `CAMERA` setting at the top of `hand_tracker.py` (keep the quotes):
+
+```python
+CAMERA = "http://192.168.1.23:4747/video"
+```
+
+**B. iPad as a wireless webcam.** Install a webcam app on the iPad and its companion program on the laptop, for
+example *Camo*, *Iriun Webcam* or *DroidCam*. They connect over Wi-Fi and the iPad then appears as a normal webcam.
+To find its number, run:
 
 ```
 python hand_tracker.py --list-cameras
 ```
 
-and run with that number, e.g. `--source 1`.
-
-**B. Wi-Fi stream address (no computer program needed).** Use an iPad app that streams the camera over Wi-Fi and
-shows you an address. DroidCam, for example, shows something like `http://192.168.1.23:4747/video`. Put the iPad and
-computer on the same Wi-Fi network and run with `--source "http://192.168.1.23:4747/video"`, using the address your app shows.
+and put that number in the setting, e.g. `CAMERA = "1"`.
 
 Tips: a plain background and good light make tracking much steadier. Stand the iPad so your whole hand fits in the
 picture with some space around it.
@@ -106,16 +118,20 @@ pip install -r requirements.txt
 Try the tracking on its own first, without the Arduino:
 
 ```bash
-python hand_tracker.py --source 1 --no-serial
+python hand_tracker.py --no-serial
 ```
 
 The first run downloads the hand-tracking model (about 8 MB). When your hand shows a green skeleton and the bars
-move, plug in the Arduino and run it for real:
+move, plug the Uno into the laptop with its USB cable, switch on the SMPS, and run it for real:
 
 ```bash
-python hand_tracker.py --source 1                 # the Arduino is found automatically
-python hand_tracker.py --source 1 --port COM3     # ...or name its port (Mac: /dev/cu.usbmodem1101)
+python hand_tracker.py               # uses the CAMERA setting; the Uno is found automatically
 ```
+
+If the Uno isn't found, set `ARDUINO_PORT` at the top of `hand_tracker.py` to the port the Arduino IDE shows under
+**Tools → Port**, e.g. `ARDUINO_PORT = "COM3"` (Mac: `"/dev/cu.usbmodem1101"`). With both settings filled in you can
+also just press **Run** in IDLE or VS Code instead of typing commands. Command options such as `--source 1` and
+`--port COM3` still work and override the settings.
 
 | Key (in the video window) | Does |
 |---|---|
