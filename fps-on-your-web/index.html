@@ -309,8 +309,36 @@ const FIN = {
   gold:   { n: 'Solid gold', r: 'legendary', c: '#ffc93d', shine: 1, glow: .12, d: g => { const q = g.createLinearGradient(0, 0, 0, 128); [['0', '#ffd75a'], ['.3', '#fff3b8'], ['.5', '#e9a21a'], ['.75', '#ffcf45'], ['1', '#ffd75a']].forEach(([a, c]) => q.addColorStop(+a, c)); g.fillStyle = q; g.fillRect(0, 0, 128, 128); } },
   rainbow:{ n: 'Rainbow', r: 'legendary', c: '#ff5ad0', glow: .35, d: g => diag(g, ['#ff3b55', '#ff9d2e', '#ffe14a', '#3fd66b', '#2f9bff', '#a04dff']) }
 };
+// Special skins replace the whole model, and belong to one weapon.
+const ringBand = (c, f, y, r, w, rx = 0, ry = 0, x = 0, t = .017) => { const g = new T.TorusGeometry(r, t, 4, 11); g.scale(1, 1, w / t); g.rotateX(rx); g.rotateY(ry); g.translate(x, y, -f); return [g, c]; };
+Object.assign(FIN, {
+  key: { n: 'Golden key', r: 'legendary', c: '#ffd93b', w: 'sniper', parts() {
+    const a = '#ffdc38', b = '#f0c02c', d = '#c9921c', hole = '#1c1503';
+    return [Cy(a, 1.03, .03, .066, .52, 0, .066, 8), Cy(b, .775, .03, .058, .03, 0, .058, 8), Cy(hole, 1.292, .03, .036, .008, 0, .036, 8), Cy(a, .6, .03, .042, .36, 0, .042, 8),
+      Pf(b, .07, [[1.23, .0], [1.23, -.33], [1.12, -.33], [1.12, -.17], [1.09, -.135], [1.06, -.17], [1.06, -.27], [.98, -.27], [.98, -.17], [.95, -.135], [.92, -.17], [.92, -.33], [.84, -.33], [.84, .0]], 0, null, .008),
+      Pf(a, .1, [[.62, .035], [.64, -.05], [.58, -.12], [.08, -.1], [.08, .035]], 0, null, .012), Pf(b, .088, [[.2, .02], [.24, .09], [-.12, .09], [-.2, .03], [-.2, -.09], [.2, -.09]], 0, null, .01), Bx(d, .12, .03, .16, .03, .094), Bx(a, .02, .1, .26, .02, .05),
+      Pf(a, .07, [[.16, -.09], [.02, -.09], [.0, -.16], [.03, -.2], [.0, -.25], [.13, -.25], [.17, -.2], [.14, -.16]], 0, null, .008), Bx(d, .08, -.17, .03, .1, .076),
+      Pf(b, .07, [[-.04, -.08], [-.04, -.12], [-.09, -.22], [-.19, -.23], [-.22, -.18], [-.22, -.02], [-.12, -.02]], 0, [[[-.1, -.06], [-.11, -.17], [-.17, -.18], [-.18, -.06]]], .008), Pf(a, .08, [[-.2, .035], [-.44, .04], [-.44, -.19], [-.24, -.17], [-.2, -.1]], 0, [[[-.26, -.01], [-.39, -.0], [-.39, -.14], [-.27, -.12]]], .01), Bx(d, -.445, -.075, .02, .22, .07),
+      Cy(a, .06, .175, .027, .3, 0, .027, 8), Cy(a, .25, .175, .055, .14, 0, .042, 8), Cy(b, .322, .175, .052, .008, 0, .052, 8), Cy(a, -.12, .175, .046, .1, 0, .036, 8), Cy(b, -.172, .175, .04, .006, 0, .04, 8), Bx(b, .12, .125, .035, .07, .05), Bx(b, -.01, .125, .035, .07, .05), Up(b, .06, .215, .018, .035), Sc(b, .06, .175, .018, .1),
+      ...[.328, -.177].flatMap(f => [Cy(hole, f, .184, .014, .006), Pf(hole, .02, [[f - .003, .18], [f + .003, .18], [f + .003, .15], [f - .003, .15]], 0, null, 0)]), Sc(d, -.03, .045, .01, .15, .03), Ball(a, -.03, .045, .018, 1, 1, .11)];
+  } },
+  pixel: { n: 'Pixel', r: 'epic', c: '#4c9f35', w: 'sniper', parts() { // read like a sprite: row, first column, colours
+    const C = { k: '#090a10', n: '#222a44', s: '#3d4152', g: '#4c9f35', d: '#2f6c22', b: '#6f97cc', w: '#d5e4f5' }, z = .045, out = [];
+    for (const [y, x, row] of [[6, 22, 'kkk'], [5, 21, 'wbkkkk'], [4, 20, 'kwbbknskk'], [3, 20, 'kbbbknsksk'], [2, 21, 'kbkknsksnk'], [1, 23, 'k.s.skn'], [1, 0, 'kkk'], [0, 0, 'knkknknnkknnknnknn'], [0, 18, 'kggggggggggggkk'], [-1, 0, 'nknnkknnkknkknkknkk'], [-1, 19, 'gggggggggggggggggk'], [-2, 0, 'kkn'], [-2, 20, 'dggdggggggggggggggk'], [-3, 24, 'kknddgggdggdggk'], [-4, 24, 'kknn.ddg.ggdggk'], [-5, 24, 'kkn..ddg..gggdk'], [-6, 24, 'kk...dd....gkkk']])
+      for (let i = 0; i < row.length; i++) { const c = row[i]; if (c === '.') continue; let n = 1; while (row[i + n] === c) n++; const top = y > 1 || y === 1 && x > 9, w = top ? z * 1.6 : x < 18 && y > -3 ? z * 1.8 : z * 2.2; out.push(Bx(C[c], 1.27 - (x + i + n / 2) * z, .052 + y * z, n * z, z, w)); i += n - 1; }
+    return out;
+  } },
+  hole: { n: 'Black hole', r: 'legendary', c: '#8a5cff', w: 'sniper', parts() {
+    const v = '#050309', p = '#3b1470', s = '#c8d2f2', t = '#9fb0e4', e = '#eef2ff';
+    return [Cy(v, .55, .03, .024, .5, 0, .062, 9), Cy(v, .96, .03, .012, .32, 0, .024, 9), Cy(p, 1.18, .03, .007, .14, 0, .012, 7), Cy('#7a35d8', 1.3, .03, .002, .12, 0, .007, 7), Ball(v, .16, .02, .15, 1, 2), Cy(v, .33, .028, .05, .1, 0, .11, 9),
+      ringBand(s, .82, .03, .075, .026, .1), ringBand(t, .72, .03, .088, .028, -.08), ringBand(s, .6, .03, .106, .032, .1), ringBand(t, .46, .03, .128, .036, -.1), ringBand(s, .31, .025, .158, .04, .12), ringBand(e, .17, .02, .19, .034, 0, 1.15), ringBand(t, .13, .02, .185, .034, .5, -.45),
+      Pf(s, .07, [[.04, -.13], [-.06, -.1], [-.12, -.17], [-.02, -.2]], 0, null, .014), Pf(t, .075, [[-.02, -.19], [-.1, -.17], [-.15, -.3], [-.06, -.32]], 0, null, .014), Pf(e, .065, [[-.04, .06], [-.2, .04], [-.24, -.02], [-.08, -.05]], 0, null, .014), Pf(s, .07, [[-.13, -.16], [-.2, -.12], [-.3, -.17], [-.22, -.22]], 0, null, .014), ringBand(s, -.335, -.06, .088, .034, 0, PI / 2),
+      ringBand(e, -.02, .2, .046, .012, 0, 0, 0, .009), ...[0, 1, 2, 3].map(i => { const g = new T.ConeGeometry(.01, .034, 4); g.translate(0, .024, 0); g.rotateZ(i * PI / 2); g.translate(0, .2, .02); return [g, e]; }), Pf(t, .02, [[.0, .155], [-.04, .155], [-.07, .05], [-.02, .05]], 0, null, .004)];
+  } }
+});
+const fits = (w, k) => Object.hasOwn(FIN, k) && (!FIN[k].w || FIN[k].w === w), anySkin = w => pick(Object.keys(FIN).filter(k => fits(w, k)));
 const plain = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
-S.skins = Object.fromEntries(Object.entries(plain(S.skins)).filter(([w, l]) => Object.hasOwn(W, w) && Array.isArray(l)).map(([w, l]) => [w, [...new Set(l)].filter(k => Object.hasOwn(FIN, k))]));
+S.skins = Object.fromEntries(Object.entries(plain(S.skins)).filter(([w, l]) => Object.hasOwn(W, w) && Array.isArray(l)).map(([w, l]) => [w, [...new Set(l)].filter(k => fits(w, k))]));
 S.eq = Object.fromEntries(Object.entries(plain(S.eq)).filter(([w, k]) => (S.skins[w] || []).includes(k))); if (!Number.isFinite(S.coins)) S.coins = 300;
 const finMat = {};
 function skinMat(k) {
@@ -321,9 +349,11 @@ const itemName = (w, k) => `${FIN[k].n} ${SHORT[w] && w !== 'warp' ? { rifle: 'a
 const CASES = {
   street: { n: 'Street case', price: 100, c: '#4db4ff', odds: { common: 70, rare: 24, epic: 5, legendary: 1 } },
   neon: { n: 'Neon case', price: 250, c: '#c14dff', odds: { common: 35, rare: 42, epic: 18, legendary: 5 } },
-  crown: { n: 'Crown case', price: 600, c: '#ffb81c', odds: { common: 0, rare: 45, epic: 40, legendary: 15 } }
+  crown: { n: 'Crown case', price: 600, c: '#ffb81c', odds: { common: 0, rare: 45, epic: 40, legendary: 15 } },
+  special: { n: 'Special case', price: 200, c: '#ff4fa0', special: 1, odds: { epic: 50, legendary: 50 } }
 };
-function rollItem(c) { let n = Math.random() * 100, r = 'common'; for (const k in c.odds) { r = k; if ((n -= c.odds[k]) < 0) break; } return [pick(Object.keys(W)), pick(Object.keys(FIN).filter(k => FIN[k].r === r))]; }
+function rollItem(c) { let n = Math.random() * 100, r = 'common'; for (const k in c.odds) { r = k; if ((n -= c.odds[k]) < 0) break; } const k = pick(Object.keys(FIN).filter(k => FIN[k].r === r && !!FIN[k].w === !!c.special)); return [FIN[k].w || pick(Object.keys(W)), k]; }
+const ALL_SKINS = Object.keys(W).reduce((n, w) => n + Object.keys(FIN).filter(k => fits(w, k)).length, 0);
 
 /* ---------- sound (all synthesised) ---------- */
 let AC, master, noiseBuf;
@@ -597,7 +627,7 @@ MAPS.hub = { n: 'Lobby', wh: 10, sky: ['#7a7f92', '#c9d4e6'], fog: ['#4a4a58', 5
     D(15, HZ - 4, 20.6, HZ + 4, .03, '#e9eaee'); for (const z of [-4, 3.8]) L(14.6, HZ + z, 20.6, HZ + z + .2, .05, '#ff4048');
     // skin cases on the left
     D(-22, HZ - 7, -21.7, HZ + 7, 6.6, '#241c3c'); sign('Skin cases', 9, 2, -21.6, 5.5, HZ, PI / 2, { fg: '#fff', halo: '#b13dff' }); D(-21, HZ - 6.6, -14.6, HZ + 6.6, .03, '#3a3158'); L(-14.8, HZ - 6.6, -14.6, HZ + 6.6, .05, pu);
-    Object.values(CASES).forEach((c, i) => { const z = HZ + (i - 1) * 4.4, x = -18.6; B(x - 1.1, z - 1.3, x + 1.1, z + 1.3, .8, dk); L(x - 1.14, z - 1.34, x + 1.14, z + 1.34, .08, c.c, .62); B(x - .7, z - .95, x + .7, z + .95, .95, c.c, .8); for (const o of [-.6, .4]) D(x - .74, z + o, x + .74, z + o + .2, 1, '#22222a', .8); L(x + .7, z - .14, x + .78, z + .14, .3, '#ffffff', 1.2); sign(c.n, 2.6, .6, x + 1.13, .32, z, PI / 2, { fg: '#fff' }); });
+    Object.values(CASES).forEach((c, i) => { const z = HZ + (i - 1.5) * 3.25, x = -18.6; B(x - 1.1, z - 1.3, x + 1.1, z + 1.3, .8, dk); L(x - 1.14, z - 1.34, x + 1.14, z + 1.34, .08, c.c, .62); B(x - .7, z - .95, x + .7, z + .95, .95, c.c, .8); for (const o of [-.6, .4]) D(x - .74, z + o, x + .74, z + o + .2, 1, '#22222a', .8); L(x + .7, z - .14, x + .78, z + .14, .3, '#ffffff', 1.2); sign(c.n, 2.6, .6, x + 1.13, .32, z, PI / 2, { fg: '#fff' }); });
     // back wall: your record, palms, seats
     const rec = [['Your record', `${S.wins} wins, ${S.losses} losses`, `Win streak: ${S.streak}`], ['Target rush', `Best: ${S.best} points`, 'Walk into the range']]; rec.forEach((t, i) => { const x = i ? 11 : -11; D(x - 4, 33.6, x + 4, 34, 4.6, dk, 2.6); sign(t, 7.4, 4, x, 4.9, 33.55, PI, { bg: '#0b1c38', edge: bl, fg: '#dff1ff' }); });
     B(-4.6, 32, -3.4, 34, 7, lt); B(3.4, 32, 4.6, 34, 7, lt); B(-4.6, 32, 4.6, 34, 1.6, lt, 7); D(-3.4, 33.6, 3.4, 33.9, 7, '#3a2c66'); sign('WBG', 6.4, 1.4, 0, 7.8, 31.95, PI, { fg: '#ffe14a', halo: '#c78a00' });
@@ -814,7 +844,7 @@ function partsGeo(parts, skin) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); if (skin) g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); return { g, gem };
 }
 const model = (id, skin) => {
-  if (!skin || !FIN[skin]) skin = ''; const key = id + (skin ? '+' : ''), b = baked[key] || (baked[key] = partsGeo(MODELS[id](), !!skin)), o = new T.Group(), m = new T.Mesh(b.g, skin ? skinMat(skin) : b.gem ? gemMat : gunMat); m.castShadow = true; o.add(m);
+  if (!skin || !fits(id, skin)) skin = ''; if (skin && FIN[skin].parts) { const q = 'special ' + skin, b = baked[q] || (baked[q] = partsGeo(FIN[skin].parts())), o = new T.Group(), m = new T.Mesh(b.g, gunMat); m.castShadow = true; o.add(m); return o; } const key = id + (skin ? '+' : ''), b = baked[key] || (baked[key] = partsGeo(MODELS[id](), !!skin)), o = new T.Group(), m = new T.Mesh(b.g, skin ? skinMat(skin) : b.gem ? gemMat : gunMat); m.castShadow = true; o.add(m);
   if (b.gem) { const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: skin ? FIN[skin].c : '#ffffff', depthWrite: false, transparent: true, fog: false })); s.scale.setScalar(.5); s.position.y = .06; o.add(s); } return o;
 };
 const SKINS = ['#f3c49b', '#c98d5e', '#8a5a3a', '#ffd9b8', '#6d4530'];
@@ -1084,7 +1114,7 @@ function camera(dt) {
 /* ---------- match flow ---------- */
 let state = 'menu', paused = false, score = [0, 0], round = 0, clock = 0, phase = 0, stats, lastWin = -1; const WIN = 5, LEN = 90;
 const loadout = () => [S.w0, S.w1, S.w2, S.w3].map(w => S.eq[w] ? w + ':' + S.eq[w] : w);
-const botLoad = () => [pick(S.skill === 'easy' ? ['rifle', 'burst', 'shotgun'] : ['rifle', 'rifle', 'burst', 'shotgun', 'sniper', 'rocket']), pick(['pistol', 'uzi', 'revolver']), pick(['katana', 'maul', 'knife']), pick(['grenade', 'medkit', 'grenade'])].map(w => Math.random() < .3 ? w + ':' + pick(Object.keys(FIN)) : w);
+const botLoad = () => [pick(S.skill === 'easy' ? ['rifle', 'burst', 'shotgun'] : ['rifle', 'rifle', 'burst', 'shotgun', 'sniper', 'rocket']), pick(['pistol', 'uzi', 'revolver']), pick(['katana', 'maul', 'knife']), pick(['grenade', 'medkit', 'grenade'])].map(w => Math.random() < .3 ? w + ':' + anySkin(w) : w);
 function startMatch() {
   if (net) { if (net.host) hostStart(); return; } const names = [...NAMES].sort(() => Math.random() - .5), r = [];
   for (let t = 0; t < 2; t++) for (let i = 0; i < +S.mode; i++) r.push(r.length ? { id: 'b' + r.length, name: names.pop(), team: t, i: r.length, load: botLoad() } : { id: 'me', name: 'You', team: 0, i: 0, load: loadout(), me: 1 }); buildMatch(r, S.map);
@@ -1230,7 +1260,7 @@ const tell = e => { if (net && inMatch()) net.out.push(e); };
 const r2 = v => Math.round(v * 100) / 100, vec = v => [r2(v.x), r2(v.y), r2(v.z)];
 const okVec = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite), toVec = a => new T.Vector3(clamp(a[0], -400, 400), clamp(a[1], -80, 400), clamp(a[2], -400, 400));
 const cleanName = s => String(s || '').replace(/[^\p{L}\p{N} _.\-!]/gu, '').trim().slice(0, 14) || 'Player';
-const okItem = v => { const [w, k] = String(v).split(':'); return Object.hasOwn(W, w) ? { w: W[w], sk: k && Object.hasOwn(FIN, k) ? k : '' } : null; };
+const okItem = v => { const [w, k] = String(v).split(':'); return Object.hasOwn(W, w) ? { w: W[w], sk: k && fits(w, k) ? k : '' } : null; };
 const cleanLoad = l => [0, 1, 2, 3].map(i => { const q = Array.isArray(l) && okItem(l[i]); return q && q.w.slot === i ? q.w.id + (q.sk ? ':' + q.sk : '') : DEF['w' + i]; });
 const byId = id => fighters.find(f => f.id === id);
 const within = (p, ms, msg) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Error(msg)), ms))]);
@@ -1443,7 +1473,7 @@ function wear() { // put the current choices on whoever is on screen
 $('#skins').addEventListener('click', e => { const b = e.target.closest('[data-fin]'); if (!b) return; if (b.dataset.fin) S.eq[curW] = b.dataset.fin; else delete S.eq[curW]; save(); drawSkins(); wear(); sfx('rack', .3); });
 function drawCases() {
   $('#cases').innerHTML = Object.entries(CASES).map(([id, c]) => `<div class="case"><i style="background:${c.c}"></i><div><h2>${c.n}</h2><p>${Object.entries(c.odds).filter(o => o[1]).map(([r, n]) => `<span style="color:${RAR[r][1]}">${RAR[r][0]} ${n}%</span>`).join(' ')}</p></div><button data-case="${id}" ${S.coins < c.price ? 'disabled' : ''}>${c.price} coins</button></div>`).join('');
-  const all = Object.entries(S.skins).flatMap(([w, l]) => l.map(k => [w, k])); $('#ownh').textContent = `Your skins (${all.length} of ${Object.keys(W).length * Object.keys(FIN).length})`; $('#owned').innerHTML = all.map(([w, k]) => `<button data-own="${w}:${k}" aria-pressed="${S.eq[w] === k}"><img alt="" src="${thumb(w, k)}">${itemName(w, k)}</button>`).join('') || '<p>None yet. Open a case to get your first one.</p>'; drawHub();
+  const all = Object.entries(S.skins).flatMap(([w, l]) => l.map(k => [w, k])); $('#ownh').textContent = `Your skins (${all.length} of ${ALL_SKINS})`; $('#owned').innerHTML = all.map(([w, k]) => `<button data-own="${w}:${k}" aria-pressed="${S.eq[w] === k}"><img alt="" src="${thumb(w, k)}">${itemName(w, k)}</button>`).join('') || '<p>None yet. Open a case to get your first one.</p>'; drawHub();
 }
 $('#casesec').addEventListener('click', e => { const c = e.target.closest('[data-case]'), o = e.target.closest('[data-own]'); if (c) openCase(c.dataset.case); if (o) { useItem(...o.dataset.own.split(':')); sfx('rack', .3); } });
 function useItem(w, k) { S.eq[w] = k; S['w' + W[w].slot] = w; save(); drawOpts(); describe(w); if (state === 'menu') wear(); drawCases(); }
