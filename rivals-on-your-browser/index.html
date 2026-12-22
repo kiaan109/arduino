@@ -208,6 +208,7 @@ body.touch #hud{z-index:4}body.touch #feed{top:130px;font-size:13px}
       <label>Sensitivity<input type="range" id="sens" min="0.2" max="3" step="0.05"><output></output></label>
       <label>View width<input type="range" id="fov" min="70" max="110" step="1"><output></output></label>
       <label>Volume<input type="range" id="vol" min="0" max="1" step="0.05"><output></output></label>
+      <h2>Graphics</h2><div class="seg" data-set="gfx"></div>
       <h2>Touch controls</h2><div class="seg" data-set="touch"></div>
       <h2>Touch auto-fire</h2><div class="seg" data-set="auto"></div>
     </details>
@@ -281,7 +282,7 @@ for (const k in W) W[k].id = k;
 const SHORT = { rifle: 'Assault', burst: 'Burst', rocket: 'Rocket', warp: 'Warpstone' };
 
 /* ---------- saved choices ---------- */
-const DEF = { mode: '1', map: 'arena', skill: 'normal', w0: 'rifle', w1: 'pistol', w2: 'katana', w3: 'grenade', sens: 1, fov: 85, vol: .6, wins: 0, losses: 0, streak: 0, play: 'bots', name: '', best: 0, auto: 'on', touch: 'auto', broker: null, tickets: 0, tw: 0, cases: null, codes: null, skins: null, eq: null, seen: 0 };
+const DEF = { mode: '1', map: 'arena', skill: 'normal', w0: 'rifle', w1: 'pistol', w2: 'katana', w3: 'grenade', sens: 1, fov: 85, vol: .6, wins: 0, losses: 0, streak: 0, play: 'bots', name: '', best: 0, auto: 'on', gfx: 'auto', touch: 'auto', broker: null, tickets: 0, tw: 0, cases: null, codes: null, skins: null, eq: null, seen: 0 };
 let S = { ...DEF };
 try { S = { ...DEF, ...JSON.parse(localStorage.getItem('blockshot') || '{}') }; } catch (e) {}
 if (S.w2 === 'hammer') S.w2 = 'maul'; // renamed
@@ -575,13 +576,13 @@ function reloadSound(id, len) {
 
 /* ---------- renderer ---------- */
 const canvas = $('#c'), ren = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-let quality = Math.min(devicePixelRatio || 1, 2);
-ren.setPixelRatio(quality); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; ren.autoClear = false;
+const DPR = devicePixelRatio || 1, small = matchMedia('(pointer:coarse)').matches; let quality = Math.min(DPR, small ? 1.5 : 2), gfx = 0; // gfx: how far the picture has been simplified
+ren.setPixelRatio(quality); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; ren.shadowMap.autoUpdate = false; ren.autoClear = false;
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(S.fov, 1, .08, 400);
 const vscene = new T.Scene(), vcam = new T.PerspectiveCamera(62, 1, .01, 10); // the held weapon is drawn on top, so it never clips into walls
 vscene.add(new T.HemisphereLight(0xffffff, 0x8888aa, 2.2)); { const l = new T.DirectionalLight(0xffffff, 2); l.position.set(-2, 4, 3); vscene.add(l); }
 const hemi = new T.HemisphereLight(0xffffff, 0x888888, 1.6), sun = new T.DirectionalLight(0xffffff, 2.6), flash = new T.PointLight(0xffc36b, 0, 16, 1.5);
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .04;
+sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1024 : 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .04;
 Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 5, far: 130 });
 scene.add(hemi, sun, sun.target, flash);
 const sky = new T.Mesh(new T.SphereGeometry(300, 24, 16), new T.ShaderMaterial({
@@ -752,7 +753,7 @@ function pines(n, r0, r1, base) { // a ring of pine trees, drawn as one mesh
   } const m = bakeParts(p); props.push(m);
 }
 function peaks(list) { props.push(bakeParts(list.map(([x, z, r, h, c]) => { const g = new T.ConeGeometry(r, h, 6); g.rotateY(x); g.translate(x, h / 2 - 4, z); return [g, c]; }))); }
-function ballTree(x, z, r, h, c, solid = true) { if (solid) B(x - .4, z - .4, x + .4, z + .4, h, '#7d6157'); else D(x - .5, z - .5, x + .5, z + .5, h, '#7d6157'); put(new T.SphereGeometry(r, 24, 16), flatMat(c), x, h + r * .72, z).castShadow = true; }
+function ballTree(x, z, r, h, c, solid = true) { if (solid) B(x - .4, z - .4, x + .4, z + .4, h, '#7d6157'); else D(x - .5, z - .5, x + .5, z + .5, h, '#7d6157'); put(new T.SphereGeometry(r, solid ? 18 : 12, solid ? 12 : 8), flatMat(c), x, h + r * .72, z).castShadow = solid; }
 const MAPS = {
   arena: { n: 'Arena', wh: 9, tex: 'grid', wtex: 'grid', sky: ['#c3c7da', '#e6e8f1'], fog: ['#d3d6e4', 45, 170], sun: ['#fff7ec', 2.1], hemi: ['#f0f2ff', '#b9bbd2', 2.5], dir: [24, 40, 16], ground: '#d9dbe8', wall: '#c6c9da', out: null,
     build() { // everything sits on a 1.5 m grid, so the lines meet at every edge
@@ -1044,6 +1045,7 @@ function makeBody(team, i) {
   const up = new T.Group(); up.position.y = 1.42; g.add(up);
   const arm = (x, rx, rz) => { const q = new T.Group(); q.position.set(x, 0, 0); q.rotation.set(rx, 0, rz, 'ZYX'); q.add(part(0, -.14, 0, .3, .36, .32, sh), part(0, -.47, 0, .28, .32, .3, skin)); up.add(q); return q; };
   const aR = arm(.54, 1.45, -.22), aL = arm(-.54, 1.4, .5); const hand = new T.Group(); hand.position.set(.34, .02, -.72); hand.scale.setScalar(1.35); up.add(hand);
+  for (const o of [...tor.children.slice(1), ...hd.children.slice(1), ...lL.children.slice(1), ...rL.children.slice(1)]) o.castShadow = false; // the big parts are enough for the shadow
   return { g, tor, hd, lL, rL, up, hand, aR, aL };
 }
 const hairMat = new T.MeshLambertMaterial({ vertexColors: true });
@@ -1596,12 +1598,12 @@ function hostStart() {
 }
 
 /* ---------- menu ---------- */
-const OPT = { mode: [['1', '1v1'], ['2', '2v2'], ['3', '3v3']], map: Object.entries(MAPS).filter(([k]) => k !== 'range' && k !== 'hub').map(([k, m]) => [k, m.n]), skill: [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], auto: [['on', 'On'], ['off', 'Off']], touch: [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']] };
+const OPT = { mode: [['1', '1v1'], ['2', '2v2'], ['3', '3v3']], map: Object.entries(MAPS).filter(([k]) => k !== 'range' && k !== 'hub').map(([k, m]) => [k, m.n]), skill: [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], auto: [['on', 'On'], ['off', 'Off']], gfx: [['auto', 'Auto'], ['fast', 'Fast'], ['best', 'Best']], touch: [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']] };
 for (let s = 0; s < 4; s++) OPT['w' + s] = Object.values(W).filter(w => w.slot === s).map(w => [w.id, SHORT[w.id] || w.n]);
 for (const k in OPT) if (!OPT[k].some(o => o[0] === S[k])) S[k] = DEF[k];
 function drawOpts() { for (const e of $$('[data-set]')) { const k = e.dataset.set; e.innerHTML = OPT[k].map(([v, n]) => `<button data-v="${v}" aria-pressed="${S[k] === v}">${n}</button>`).join(''); } }
 const describe = id => { $('#desc').textContent = `${W[id].n}: ${W[id].d}`; curW = id; };
-$('#scroll').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; const k = b.parentElement.dataset.set; S[k] = b.dataset.v; save(); for (const q of b.parentElement.children) q.setAttribute('aria-pressed', q === b); initAudio(); tone(600, 800, .05, .12, 'triangle'); if (k[0] === 'w') { describe(S[k]); drawSkins(); wear(); } if (k === 'map') { loadMap(S.map); showcase(); } if (k === 'touch') setTouch(touch); if (net && net.host) netBeat(); });
+$('#scroll').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; const k = b.parentElement.dataset.set; S[k] = b.dataset.v; save(); if (k === 'gfx') pickGfx(); for (const q of b.parentElement.children) q.setAttribute('aria-pressed', q === b); initAudio(); tone(600, 800, .05, .12, 'triangle'); if (k[0] === 'w') { describe(S[k]); drawSkins(); wear(); } if (k === 'map') { loadMap(S.map); showcase(); } if (k === 'touch') setTouch(touch); if (net && net.host) netBeat(); });
 for (const k of ['sens', 'fov', 'vol']) { const i = $('#' + k), o = i.nextElementSibling, f = () => { o.textContent = k === 'vol' ? Math.round(S.vol * 100) + '%' : k === 'fov' ? S.fov + '°' : (+S.sens).toFixed(2); }; i.value = S[k]; f(); i.addEventListener('input', () => { S[k] = +i.value; f(); save(); if (k === 'vol' && master) master.gain.value = S.vol; }); }
 const netMsg = t => { $('#netmsg').textContent = t; };
 function sync() { // show the controls that fit what is selected
@@ -1710,9 +1712,16 @@ function step(dt) {
   for (const f of fighters) { if (!f.alive || f.dummy) continue; if (!f.local) { remote(f, dt); pose(f); continue; } if (f !== P) { if (state === 'live') think(f, dt); else if (f.npc && state === 'hub') npcThink(f, dt); else { f.wish.set(0, 0, 0); f.wantJump = f.wantSlide = false; } } if (!f.alive) continue; moveFighter(f, dt); if (f !== P) pose(f); }
   runShots(dt); netFlush(dt); if (state === 'hub') hubTick(dt); doorways();
 }
+const STEPS = [[1.15, 1], [1, 0], [.75, 0]]; let tick = 0; // pixels per screen point, shadows on or off
+function setGfx(n) { gfx = n; const [q, sh] = n ? STEPS[n - 1] : [small ? 1.5 : 2, 1]; quality = Math.min(DPR, q); sun.castShadow = !!sh; ren.setPixelRatio(quality); resize(); }
+function pickGfx() { slow = 0; setGfx(S.gfx === 'fast' ? 2 : 0); }
 function frame(now) {
   requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; let dt = clamp(raw, 0, .1);
-  if (raw > .024 && raw < .2) { if (++slow > 90 && quality > .7) { slow = 0; quality = Math.max(.7, quality * .8); ren.setPixelRatio(quality); resize(); } } else slow = Math.max(0, slow - .5); // drop resolution on slow machines
+  if (S.gfx === 'auto' && raw < 1 && !document.hidden) { // simplify the picture quickly if frames come late: fewer pixels, then no shadows, then fewer pixels again
+    if (raw > .022) slow += raw > .1 ? 8 : raw > .04 ? 2 : 1; else slow = Math.max(0, slow - .5);
+    if (slow > 45 && gfx < STEPS.length) { slow = 0; setGfx(gfx + 1); }
+  }
+  if (sun.castShadow) ren.shadowMap.needsUpdate = ++tick % 2 === 0;
   const run = running();
   if (run) { const n = Math.ceil(dt / .017); for (let i = 0; i < n && running(); i++) step(dt / n); }
   if (run || state === 'menu') { runBits(dt); for (const r of tracers) if (r.t > 0) { r.t -= dt; r.m.material.opacity = Math.max(0, r.t / r.l); r.m.visible = r.t > 0; } for (const b of booms) if (b.t > 0) { b.t -= dt * 3.2; b.m.scale.setScalar(b.r * (1 - Math.pow(Math.max(0, b.t), 3))); b.m.material.opacity = Math.max(0, b.t) * .85; b.m.visible = b.t > 0; } flash.intensity *= Math.exp(-16 * dt); }
@@ -1721,9 +1730,9 @@ function frame(now) {
 }
 // browsers stop drawing hidden tabs, so keep an online match ticking there
 setInterval(() => { if (!document.hidden || !net || !running()) return; const now = performance.now(), t = Math.min(1.2, (now - last) / 1000); last = now; const n = Math.ceil(t / .03); for (let i = 0; i < n && running(); i++) step(t / n); }, 200);
-resize(); drawOpts(); describe(S.w0); toHub(); requestAnimationFrame(frame);
+pickGfx(); drawOpts(); describe(S.w0); toHub(); requestAnimationFrame(frame);
 if (document.fonts && document.fonts.load) document.fonts.load("40px 'Lilita One'").then(() => { if (curMap === 'hub') loadMap('hub', true); for (const f of fighters) f.drawTag(); }).catch(() => {}); // redraw the signs once the lettering has arrived
-window.blockshot = { HP, keys, MAPS, blocked, findPath, meleeHit, swing, hurt, loadMap, get hgt() { return [hgt, NW, ND, MW, MD]; }, toHub, openMenu, startRange, FIN, CASES, W, rollItem, thumb, cam, get map() { return curMap; }, get range() { return range; }, get state() { return state; }, get score() { return score; }, get fighters() { return fighters; }, P, step, S, model, bakeSound, BANK, initAudio, get audio() { return AC; }, get net() { return net; }, get drill() { return [drill, drillScore]; } }; // handy in the console
+window.blockshot = { get gfx() { return [gfx, quality, sun.castShadow]; }, HP, keys, MAPS, blocked, findPath, meleeHit, swing, hurt, loadMap, get hgt() { return [hgt, NW, ND, MW, MD]; }, toHub, openMenu, startRange, FIN, CASES, W, rollItem, thumb, cam, get map() { return curMap; }, get range() { return range; }, get state() { return state; }, get score() { return score; }, get fighters() { return fighters; }, P, step, S, model, bakeSound, BANK, initAudio, get audio() { return AC; }, get net() { return net; }, get drill() { return [drill, drillScore]; } }; // handy in the console
 }
 
 </script>
