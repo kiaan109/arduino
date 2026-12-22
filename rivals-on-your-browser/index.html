@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>FPS on your web</title>
-<meta name="claude:search" content="FPS on your web is a 3D first-person shooter for the browser with a walk-around lobby and weapon skin cases opened with tickets won in matches. Pick a primary, secondary, melee and utility, then fight 1v1 to 3v3 rounds against bots or friends online on three blocky, colourful arenas, or practise in a shooting range with a timed drill. Slide, jump, aim and shoot with mouse and keyboard or touch. An FPS arena duel game in the style of Roblox shooters.">
+<title>Rivals on your browser</title>
+<meta name="claude:search" content="Rivals on your browser is a 3D first-person shooter for the browser with a walk-around lobby and weapon skin cases opened with tickets won in matches. Pick a primary, secondary, melee and utility, then fight 1v1 to 3v3 rounds against bots or friends online on three blocky, colourful arenas, or practise in a shooting range with a timed drill. Slide, jump, aim and shoot with mouse and keyboard or touch. An FPS arena duel game in the style of Roblox shooters.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
 <style>
@@ -181,7 +181,7 @@ body.touch #hud{z-index:4}body.touch #feed{top:130px;font-size:13px}
 
 <main id="panel">
   <div id="scroll">
-    <h1 id="title">FPS on your web</h1>
+    <h1 id="title">Rivals on your browser</h1>
     <p id="record"></p>
     <button class="alt" id="dl" hidden>Download the game</button>
     <div id="setup">
@@ -219,7 +219,7 @@ body.touch #hud{z-index:4}body.touch #feed{top:130px;font-size:13px}
 </main>
 
 <div id="hub" hidden>
-  <div id="hubtop"><b>FPS on your web</b><span class="coins"></span></div>
+  <div id="hubtop"><b>Rivals on your browser</b><span class="coins"></span></div>
   <p id="hubmsg" role="status" hidden></p>
   <button id="prompt" hidden></button>
   <nav id="hubbar"><button data-hub="bots">Play bots</button><button data-hub="online">Play online with friends</button><button data-hub="load">Weapons</button><button data-hub="cases">Skin cases</button><button data-hub="settings">Settings</button></nav>
@@ -623,7 +623,7 @@ MAPS.hub = { n: 'Lobby', wh: 10, sky: ['#7a7f92', '#c9d4e6'], fog: ['#4a4a58', 5
       D(s * 12.95 - .12, z - 3, s * 12.95 + .12, z + 3, 3.6, dk, 1.5); sign([`${m}v${m}`, side === 'bots' ? 'Bots' : 'Online'], 5.4, 3, s * 12.8, 3.3, z, -s * PI / 2, { bg: '#0b1c38', edge: bl, fg: bl });
       D(s * 12.6 - .4, z + 4.1, s * 12.6 + .4, z + 4.9, 10, lt); L(s * 12.15 - .06, z + 4.3, s * 12.15 + .06, z + 4.7, 2.6, '#fff3cf', 4.6); D(s * 4.6 - .5, z + 3.9, s * 4.6 + .5, z + 5.1, .05, '#e59a22'); });
     sign('Play bots', 4.6, 1.3, -8.3, 7, -3.9, 0, { bg: '#f4f4f6', fg: '#17171c' }); sign('Play online', 4.6, 1.3, 8.3, 7, -3.9, 0, { bg: '#1866e8' });
-    D(-13, -4.2, 13, -3.95, 3.6, dk, 6.4 - .8); D(-13, -33.95, 13, -33.6, 10, dk); sign(['FPS on', 'your web'], 9, 5.4, 0, 5.2, -33.5, 0, { bg: '#0b1c38', edge: ye });
+    D(-13, -4.2, 13, -3.95, 3.6, dk, 6.4 - .8); D(-13, -33.95, 13, -33.6, 10, dk); sign(['Rivals on', 'your browser'], 9, 5.4, 0, 5.2, -33.5, 0, { bg: '#0b1c38', edge: ye });
     // shooting range doorway on the right
     B(20.6, HZ - 5, 22, HZ - 4, 6.6, '#f4f4f6'); B(20.6, HZ + 4, 22, HZ + 5, 6.6, '#f4f4f6'); B(20.6, HZ - 4, 22, HZ + 4, 1.6, '#f4f4f6', 5); D(21.8, HZ - 4, 21.95, HZ + 4, 5, '#ffffff'); target(2.1, 21.78, 2.5, HZ, 0, -PI / 2, '#f2f2f4');
     portal(20.9, HZ - 4, HZ + 4, 5, 'Shooting range', -PI / 2, () => net ? hubMsg('Leave your online game before you go to the range') : startRange()); sign('Shooting range', 7.4, 1.2, 20.55, 5.8, HZ, -PI / 2, { bg: '#e0202c' });
@@ -1421,7 +1421,7 @@ $('#swap').addEventListener('click', () => { if (net) net.host ? swapTeam(net.me
 if (!S.name) S.name = 'Player' + (Math.random() * 900 + 100 | 0); $('#name').value = S.name; $('#name').addEventListener('input', e => { S.name = e.target.value; save(); });
 addEventListener('pagehide', leaveNet);
 if (hosted) window.claude.use('downloads').then(d => { // the hosted page can hand over the standalone file
-  if (!d) return; const b = $('#dl'); b.hidden = false; b.addEventListener('click', async () => { b.textContent = 'Preparing…'; try { const r = await fetch('fps-on-your-web.html'); if (!r.ok) throw 0; await d.save({ filename: 'fps-on-your-web.html', data: await r.blob() }); b.textContent = 'Saved. Open the file to play'; } catch (e) { b.textContent = e && e.code === 'declined' ? 'Download the game' : 'Download failed. Try again'; } });
+  if (!d) return; const b = $('#dl'); b.hidden = false; b.addEventListener('click', async () => { b.textContent = 'Preparing…'; try { const r = await fetch('rivals-on-your-browser.html'); if (!r.ok) throw 0; await d.save({ filename: 'rivals-on-your-browser.html', data: await r.blob() }); b.textContent = 'Saved. Open the file to play'; } catch (e) { b.textContent = e && e.code === 'declined' ? 'Download the game' : 'Download failed. Try again'; } });
 }).catch(() => {});
 
 /* ---------- walk-around lobby ---------- */
