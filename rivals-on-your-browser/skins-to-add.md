@@ -12,6 +12,16 @@ Waiting for more pictures. Nothing on this list has been done yet.
 - [ ] **Money Gun**: red box body, open at the front with a green note coming out, "RIVALS" in white on the side, plain red handle.
 - [ ] **Water Uzi**: bright green body, orange nozzle, orange sights and top strip, see-through blue water tank as the magazine.
 
+## Medkit
+- [ ] **Medkitty**: sitting white cat, black oval eyes, black nose and whiskers, red collar, small red patch with a white cross on its side, thin tail.
+- [ ] **Sandwich**: two slices of white bread with brown crusts, yellow cheese, pink ham and red filling sticking out at the corners, green olive on a stick on top.
+- [ ] **Milk & Cookies**: pale blue plate with a pile of light and dark brown chocolate chip cookies, see-through glass of white milk beside it.
+- [ ] **Briefcase**: plain black case with rounded edges, dark grey handle and two dark grey clasps on the front.
+- [ ] **Box of Chocolates**: red-orange heart-shaped box, pink ribbon around it with a big pink bow on top.
+- [ ] **Bucket of Candy**: orange pumpkin bucket with a black carved face, thin black handle, filled with purple, black, yellow and white sweets.
+- [ ] **Laptop**: open black laptop, dark screen, dark navy keyboard half.
+- [ ] **Glorious Medkit**: purple chest with thick gold edges, big gold cross on the lid, gold swirls on every side, gold clasp on the front.
+
 ## To fix
 - [ ] **Pixel (sniper)**: already in the game, but should look like the new picture. The normal sniper's shape built from small blocks, with stair-stepped edges instead of smooth slopes.
   - Body: one bright green, flat and clean. Not a mix of greens.
