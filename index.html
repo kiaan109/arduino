@@ -50,6 +50,7 @@ input[type=text]{width:100%;min-height:44px;border:2px solid #cfccd9;border-radi
 .team{border-radius:12px;padding:10px 12px;color:#fff;background:#0b6fd6;min-height:112px;display:flex;flex-direction:column}.team.t1{background:#d81f3b}.team b{font:400 18px/1.3 var(--head)}
 #netmsg:not(:empty),#rangeinfo{margin-top:12px}#netmsg{color:#b3132d}
 .go:disabled{background:#8b8798;box-shadow:0 5px 0 #6a6677;cursor:default}
+#touch button.on{background:#ff3b55cc;border-color:#fff}body.scoped #touch button:not(.on),body.scoped #stick{background:#ffffff40;border-color:#fff}body.scoped #slots div:not(.on){background:#ffffff30}
 body.range .pips{display:none}body:not(.range) #touch [data-k=drill]{display:none}
 
 /* hud */
@@ -85,7 +86,7 @@ body.range .pips{display:none}body:not(.range) #touch [data-k=drill]{display:non
 #dir{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}
 #dir i{position:absolute;left:-55px;top:-150px;width:110px;height:26px;border-radius:55px 55px 0 0/26px 26px 0 0;background:var(--red);clip-path:polygon(0 100%,50% 0,100% 100%,50% 55%)}
 #hurt{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse,#f000 45%,#ff1c3ccc)}
-#scope{position:absolute;inset:0;background:radial-gradient(circle at center,#0000 0 36vmin,#000 36.4vmin)}
+#scope{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at center,#0000 0 36vmin,#000 36.4vmin)}
 #scope::before,#scope::after{content:'';position:absolute;background:#000}
 #scope::before{left:50%;top:0;bottom:0;width:2px;margin-left:-1px}#scope::after{top:50%;left:0;right:0;height:2px;margin-top:-1px}
 .dn{position:absolute;left:0;top:0;font-size:24px;will-change:transform}
@@ -118,8 +119,9 @@ body.touch #hud{z-index:4}body.touch #feed{top:130px;font-size:13px}
 <body>
 <canvas id="c"></canvas>
 
+<div id="scope" hidden></div>
 <div id="hud" hidden>
-  <div id="hurt"></div><div id="scope" hidden></div>
+  <div id="hurt"></div>
   <div id="x"><i></i><i></i><i></i><i></i><i></i></div>
   <svg id="hm" viewBox="0 0 34 34"><path d="M3 3l8 8M31 3l-8 8M3 31l8-8M31 31l-8-8"/></svg>
   <div id="dir"><i></i></div>
@@ -224,19 +226,20 @@ const W = {
   uzi:      { n: 'Uzi', slot: 1, dmg: 9, head: 1.4, rate: .06, mag: 28, rel: 1.3, spread: .036, kick: .008, auto: 1, best: 7, d: 'Sprays very fast. Best up close.' },
   revolver: { n: 'Revolver', slot: 1, dmg: 46, head: 1.8, rate: .5, mag: 6, rel: 1.8, spread: .008, kick: .05, best: 15, d: 'Slow and heavy. Two shots plus change.' },
   katana:   { n: 'Katana', slot: 2, dmg: 50, rate: .5, melee: 3.1, best: 2, d: 'Long reach. You run faster holding it.' },
-  hammer:   { n: 'Hammer', slot: 2, dmg: 85, rate: 1, melee: 2.8, push: 13, best: 2, d: 'Slow swing, huge knockback.' },
+  maul:     { n: 'Maul', slot: 2, dmg: 85, rate: 1, melee: 2.8, push: 13, best: 2, d: 'Huge iron head. Slow swing, massive knockback.' },
   knife:    { n: 'Knife', slot: 2, dmg: 34, rate: .27, melee: 2.4, best: 2, d: 'Quick stabs. Double damage from behind.' },
   grenade:  { n: 'Grenade', slot: 3, dmg: 95, rate: .5, util: 'grenade', cd: 12, d: 'Bounces, then explodes.' },
   medkit:   { n: 'Medkit', slot: 3, rate: .6, util: 'med', cd: 18, d: 'Heals 50 health.' },
-  warp:     { n: 'Warp orb', slot: 3, rate: .5, util: 'warp', cd: 14, d: 'Throw it and teleport to where it lands.' }
+  warp:     { n: 'Warpstone', slot: 3, rate: .5, util: 'warp', cd: 14, d: 'Throw it and teleport to where it lands.' }
 };
 for (const k in W) W[k].id = k;
-const SHORT = { rifle: 'Assault', burst: 'Burst', rocket: 'Rocket', warp: 'Warp orb' };
+const SHORT = { rifle: 'Assault', burst: 'Burst', rocket: 'Rocket', warp: 'Warpstone' };
 
 /* ---------- saved choices ---------- */
 const DEF = { mode: '1', map: 'plaza', skill: 'normal', w0: 'rifle', w1: 'pistol', w2: 'katana', w3: 'grenade', sens: 1, fov: 85, vol: .6, wins: 0, losses: 0, streak: 0, play: 'bots', name: '', best: 0, auto: 'on', touch: 'auto', broker: null };
 let S = { ...DEF };
 try { S = { ...DEF, ...JSON.parse(localStorage.getItem('blockshot') || '{}') }; } catch (e) {}
+if (S.w2 === 'hammer') S.w2 = 'maul'; // renamed
 const save = () => { try { localStorage.setItem('blockshot', JSON.stringify(S)); } catch (e) {} };
 
 /* ---------- sound (all synthesised) ---------- */
@@ -249,6 +252,7 @@ function initAudio() {
     const comp = AC.createDynamicsCompressor(); master.connect(comp); comp.connect(AC.destination);
     noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    warmSounds();
   } catch (e) { AC = null; }
 }
 function out(gain, dur, at) { // positional output: quieter and panned by where it happened
@@ -273,8 +277,69 @@ function tone(f0, f1, dur, gain, type = 'sine', at, delay = 0) {
   const o = AC.createOscillator(), t = AC.currentTime; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
   o.connect(out(gain, dur, at)); o.start(t); o.stop(t + dur + .02);
 }
-const GUNSND = { rifle: [.13, 4200, .4, 170], burst: [.12, 5200, .4, 210], shotgun: [.32, 2600, .8, 90], sniper: [.5, 5200, .85, 80], rocket: [.45, 1300, .7, 70], pistol: [.12, 3600, .45, 230], uzi: [.08, 4800, .3, 260], revolver: [.26, 3400, .7, 120] };
-function gunSound(id, at) { const [d, f, g, b] = GUNSND[id]; noise(d, f, 300, g, at); tone(b, 45, d, g * .8, 'triangle', at); }
+/* ---------- gun sounds ---------- */
+// Built the way real shots break down: a supersonic crack, the powder blast, a chest thump, the action
+// cycling, then the report rolling around the arena. Baked once into buffers so playing them costs nothing.
+// n = noise burst (hp/lp are filter cut-offs in Hz), s = sliding tone, m = metal click. at/d are seconds.
+const nz = (at, d, g, hp, lp, a = .0004) => ({ k: 'n', at, d, g, hp, lp, a }), sn = (at, d, g, f0, f1) => ({ k: 's', at, d, g, f0, f1 }), mt = (at, g, f = 2600, d = .018) => ({ k: 'm', at, d, g, f });
+const shot = (crack, body, lp, bd, thump, f0, td, tail, tl) => [nz(0, .006, crack, 2500, 16000, .0001), nz(0, bd, body, 180, lp), nz(.001, bd * 2.2, body * .5, 90, lp * .35), sn(0, td, thump, f0, 38), nz(.012, tl, tail, 120, 1500, .01), nz(.075, tl * .7, tail * .45, 150, 1000, .012), nz(.15, tl * .8, tail * .28, 120, 700, .02)];
+const BANK = {
+  rifle: [.55, 3.2, [...shot(1.5, 1.5, 5200, .032, 1.3, 165, .07, .3, .2), mt(.045, .16, 3100), mt(.068, .12, 2300)]],
+  burst: [.5, 3.4, [...shot(1.7, 1.3, 6400, .026, 1.05, 190, .055, .26, .18), mt(.04, .18, 3600), mt(.058, .12, 2700)]],
+  uzi: [.34, 3, [...shot(1.1, 1.2, 4600, .022, .9, 210, .04, .2, .12), mt(.03, .3, 2400), mt(.048, .2, 1700)]],
+  pistol: [.55, 3.2, [...shot(1.5, 1.4, 4300, .03, 1.1, 200, .06, .3, .2), mt(.042, .24, 3300), mt(.066, .2, 2500)]],
+  revolver: [.95, 4, [...shot(1.8, 1.8, 3900, .05, 1.8, 135, .12, .42, .36), mt(.004, .2, 1900)]],
+  shotgun: [1.15, 4.4, [...shot(1.3, 2.1, 2900, .075, 2.2, 105, .16, .5, .42)]],
+  sniper: [1.7, 4.8, [...shot(2.4, 2, 5600, .055, 2.1, 115, .15, .55, .7), nz(.28, .5, .16, 150, 600, .03)]],
+  rocket: [1.3, 2.6, [nz(0, .05, 1.3, 100, 2600), sn(0, .16, 1.6, 95, 34), nz(.02, .5, .9, 300, 2400, .05), nz(.1, .8, .35, 120, 900, .1)]],
+  boom: [2.2, 4.2, [nz(0, .02, 1.6, 900, 9000), nz(0, .22, 2, 40, 1500), sn(0, .5, 2.4, 82, 24), nz(.04, .7, .9, 40, 520, .02), nz(.18, 1.1, .4, 40, 320, .05), ...[.12, .2, .31, .38, .52].map(t => nz(t, .03, .22, 700, 3500))]],
+  magout: [.25, 1.6, [mt(0, .5, 2100), nz(.015, .06, .25, 900, 3800, .01), mt(.07, .35, 1500, .03)]],
+  magin: [.25, 1.8, [nz(0, .05, .2, 900, 3500, .01), mt(.05, .8, 1300, .035), mt(.064, .5, 2700)]],
+  rack: [.32, 1.8, [mt(0, .5, 2500), nz(.01, .08, .3, 1300, 5200, .02), mt(.13, .8, 1900, .03), mt(.142, .5, 3400)]],
+  pump: [.42, 2, [mt(0, .6, 1500, .03), nz(.01, .09, .45, 700, 3600, .02), mt(.17, .9, 1200, .04), nz(.16, .05, .4, 700, 4000, .01), mt(.19, .5, 2600)]],
+  bolt: [.6, 1.9, [mt(0, .5, 2900), mt(.07, .45, 1700, .03), nz(.08, .1, .3, 1400, 5000, .02), mt(.3, .5, 2100), nz(.3, .08, .3, 1400, 5000, .02), mt(.41, .8, 1500, .035)]],
+  shell: [.2, 1.6, [nz(0, .03, .3, 700, 3000, .006), mt(.04, .7, 1100, .03), mt(.055, .3, 2300)]],
+  spin: [.5, 1.6, [0, .05, .1, .15, .21, .28, .37].map((t, i) => mt(t, .5, 2700 + i * 60, .012))],
+  dry: [.1, 1.4, [mt(0, .8, 2400, .01), mt(.012, .4, 3600, .008)]],
+  blade: [.3, 1.5, [nz(0, .13, .9, 1500, 6500, .06), nz(.02, .16, .35, 500, 1800, .07)]],
+  heavy: [.5, 1.6, [nz(0, .24, 1, 160, 950, .14), nz(.03, .22, .5, 500, 1700, .14)]],
+  slash: [.3, 2.4, [nz(0, .035, 1, 1200, 7000), nz(.004, .09, .8, 200, 1700), sn(0, .06, .7, 190, 70)]],
+  thud: [.6, 3.4, [nz(0, .02, .9, 400, 4000), sn(0, .2, 2.2, 120, 34), nz(0, .14, 1.4, 60, 900), mt(.002, .5, 620, .09)]],
+  clang: [.4, 1.8, [mt(0, .8, 1850, .1), mt(0, .5, 3170, .07), nz(0, .02, .6, 1500, 7000)]],
+  pin: [.2, 1.5, [mt(0, .5, 4300, .02), mt(.05, .4, 3100, .04)]]
+};
+const sounds = {};
+function bakeSound(id, seed) {
+  const [dur, drive, layers] = BANK[id], sr = AC.sampleRate, n = dur * sr | 0, buf = AC.createBuffer(1, n, sr), out = buf.getChannelData(0), k = f => 1 - Math.exp(-2 * PI * Math.min(f, sr * .45) / sr);
+  for (const l of layers) {
+    const at = l.at * sr | 0, end = Math.min(n, at + (l.d * 7 + .01) * sr | 0), v = .92 + seed * .16; let lp = 0, lp2 = 0, h = 0, ph = 0;
+    for (let i = at; i < end; i++) {
+      const t = (i - at) / sr; let x;
+      if (l.k === 'n') { const w = Math.random() * 2 - 1, a = k(l.lp * v); lp += (w - lp) * a; lp2 += (lp - lp2) * a; h += (lp2 - h) * k(l.hp); x = (lp2 - h) * Math.min(1, t / l.a) * Math.exp(-t / l.d) * 1.6; }
+      else if (l.k === 's') { ph += 2 * PI * (l.f1 + (l.f0 - l.f1) * Math.exp(-t / (l.d * .35))) * v / sr; x = Math.sin(ph) * Math.exp(-t / l.d) * Math.min(1, t / .001); }
+      else { const w = 2 * PI * l.f * v * t; x = (Math.sin(w) + .6 * Math.sin(w * 1.83 + 1) + .4 * Math.sin(w * 2.71 + 2) + (Math.random() - .5) * .8) * .45 * Math.exp(-t / l.d); }
+      out[i] += x * l.g;
+    }
+  }
+  let top = 0; for (let i = 0; i < n; i++) { out[i] = Math.tanh(out[i] * drive * .5); top = Math.max(top, Math.abs(out[i])); }
+  const fade = Math.min(n, sr * .03 | 0); for (let i = 0; i < n; i++) out[i] *= .9 / (top || 1) * Math.min(1, (n - i) / fade); return buf;
+}
+const sfxOf = id => sounds[id] || (sounds[id] = [bakeSound(id, .25), bakeSound(id, .75)]);
+function warmSounds() { const q = Object.keys(BANK), go = () => { if (q.length && AC) { sfxOf(q.shift()); setTimeout(go, 12); } }; go(); }
+function sfx(id, gain, at, delay = 0) { // far shots lose their crack and arrive muffled, like real ones
+  if (!AC) return; const s = AC.createBufferSource(), t = AC.currentTime + delay, b = pick(sfxOf(id)); s.buffer = b; s.playbackRate.value = rnd(.965, 1.035); let pan = 0, far = 0;
+  if (at) { const dx = at.x - cam.position.x, dz = at.z - cam.position.z; far = Math.hypot(dx, dz); gain /= 1 + far * .075; if (far > 1) pan = clamp((dx * Math.cos(P.yaw) - dz * Math.sin(P.yaw)) / far, -1, 1) * .75; }
+  const g = AC.createGain(); g.gain.value = gain; let node = s; if (far > 4) { const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = Math.max(900, 15000 * Math.exp(-far / 16)); node.connect(f); node = f; } node.connect(g);
+  if (AC.createStereoPanner) { const p = AC.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(master); } else g.connect(master); s.start(t);
+}
+const LOUD = { rifle: .62, burst: .6, uzi: .5, pistol: .6, revolver: .8, shotgun: .9, sniper: .95, rocket: .8 };
+function gunSound(id, at) { sfx(id, LOUD[id], at); const k = at ? .4 : .5; if (id === 'shotgun') sfx('pump', k, at, .32); if (id === 'sniper') sfx('bolt', k, at, .45); }
+function reloadSound(id, len) {
+  if (id === 'shotgun') { for (let i = 0; i < 4; i++) sfx('shell', .5, null, len * (.12 + i * .16)); sfx('pump', .55, null, len * .8); }
+  else if (id === 'revolver') { sfx('magout', .4); sfx('spin', .5, null, len * .4); sfx('magin', .55, null, len * .82); }
+  else if (id === 'rocket') { sfx('magout', .5); sfx('magin', .7, null, len * .55); sfx('rack', .5, null, len * .82); }
+  else { sfx('magout', .5, null, .05); sfx('magin', .6, null, len * .5); sfx(id === 'sniper' ? 'bolt' : 'rack', .5, null, len * .74); }
+}
 
 /* ---------- renderer ---------- */
 const canvas = $('#c'), ren = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -501,24 +566,104 @@ function findPath(a, b) {
 const cube = new T.BoxGeometry(1, 1, 1), matC = {};
 const mat = c => matC[c] || (matC[c] = new T.MeshLambertMaterial({ color: c }));
 const part = (x, y, z, w, h, d, c) => { const m = new T.Mesh(cube, typeof c === 'string' ? mat(c) : c); m.position.set(x, y, z); m.scale.set(w, h, d); m.castShadow = true; return m; };
-const K = '#23212e', G = '#5c5a6e', LG = '#c9c7d6';
-const MODELS = { // x,y,z,w,h,d,colour with the barrel along -z
-  rifle: [[0, 0, 0, .09, .13, .5, '#1c8dff'], [0, .01, -.36, .06, .07, .3, K], [0, -.13, .06, .07, .18, .09, K], [0, -.14, -.12, .06, .22, .1, G], [0, .01, .32, .07, .11, .2, K], [0, .1, -.02, .04, .05, .16, K]],
-  burst: [[0, 0, 0, .1, .15, .46, '#f4f2fa'], [0, .03, -.38, .05, .05, .34, K], [0, -.13, .08, .07, .18, .09, K], [0, -.13, .22, .07, .2, .12, '#ff8a2b'], [0, .12, -.02, .05, .06, .24, K], [0, -.06, -.26, .07, .06, .18, '#ff8a2b']],
-  shotgun: [[0, 0, 0, .09, .13, .34, K], [0, .04, -.42, .06, .06, .6, G], [0, -.04, -.36, .09, .08, .22, '#c4773b'], [0, -.05, .28, .08, .14, .28, '#c4773b'], [0, -.12, .1, .06, .14, .08, '#c4773b']],
-  sniper: [[0, 0, 0, .08, .12, .56, '#2fae72'], [0, .02, -.6, .045, .045, .74, K], [0, .02, -.98, .07, .07, .1, K], [0, .13, -.02, .08, .08, .3, K], [0, .13, -.18, .1, .1, .05, G], [0, -.13, .12, .06, .18, .08, K], [0, -.03, .38, .07, .16, .26, '#2fae72'], [0, -.11, -.08, .06, .12, .1, K]],
-  rocket: [[0, .04, -.1, .17, .17, .95, '#4d9b5b'], [0, .04, -.6, .22, .22, .12, K], [0, .04, .4, .22, .22, .12, K], [0, .04, -.68, .12, .12, .14, '#ff3b55'], [0, -.13, .06, .07, .18, .09, K], [-.1, .16, -.1, .05, .08, .12, K]],
-  pistol: [[0, .03, -.08, .07, .09, .32, LG], [0, -.08, .05, .065, .18, .09, K], [0, -.02, -.1, .06, .04, .2, K]],
-  uzi: [[0, .02, -.04, .08, .12, .34, '#ff3b55'], [0, .02, -.26, .04, .04, .12, K], [0, -.13, .02, .06, .28, .08, K], [0, .02, .2, .05, .06, .16, G]],
-  revolver: [[0, .05, -.2, .05, .06, .34, LG], [0, .03, .02, .1, .11, .13, G], [0, .02, .08, .06, .1, .12, LG], [0, -.09, .13, .06, .19, .08, '#8a4a2a']],
-  katana: [[0, .52, -.02, .025, .92, .06, '#eef4ff'], [0, .06, 0, .15, .03, .15, '#ffc23d'], [0, -.08, 0, .05, .26, .06, '#ff3b55']],
-  hammer: [[0, .22, 0, .06, .85, .06, '#8a4a2a'], [0, .64, 0, .24, .24, .44, '#8a82c4'], [0, .64, -.23, .28, .28, .06, K], [0, .64, .23, .28, .28, .06, K]],
-  knife: [[0, .2, -.01, .02, .32, .06, '#eef4ff'], [0, .04, 0, .09, .03, .08, K], [0, -.06, 0, .05, .17, .06, '#22b573']],
-  grenade: [[0, .05, 0, .16, .18, .16, '#3f8f4a'], [0, .17, 0, .07, .07, .07, K], [.06, .14, 0, .03, .16, .05, LG]],
-  medkit: [[0, .06, 0, .32, .22, .16, '#ffffff'], [0, .06, -.085, .14, .05, .01, '#ff3b55'], [0, .06, -.085, .05, .14, .01, '#ff3b55'], [0, .19, 0, .12, .04, .05, K]],
-  warp: [[0, .06, 0, .17, .17, .17, '#a04dff'], [0, .06, 0, .22, .07, .22, '#3df2e0'], [0, .06, 0, .07, .22, .22, '#3df2e0']]
+/* ---------- weapon models ---------- */
+// Side views drawn as [forward, up] points and given thickness, plus barrels, rings and screws.
+// Each weapon is baked into a single mesh, so detailed models stay cheap to draw.
+const K = '#17181d', DK = '#262932', D2 = '#373c48', G = '#6d7180', LG = '#c9ccd6', SV = '#b4b8c4', OR = '#f08a35', GR = '#3f8a2e', RD = '#d8281e', BR = '#7a3f1f', WH = '#f1f2f6';
+const mk = {
+  P: (c, w, pts, x = 0, holes, bevel = .006) => { const s = new T.Shape(pts.map(p => new T.Vector2(p[0], p[1]))); for (const h of holes || []) s.holes.push(new T.Path(h.map(p => new T.Vector2(p[0], p[1])))); const g = new T.ExtrudeGeometry(s, { depth: Math.max(.001, w - 2 * bevel), bevelEnabled: bevel > 0, bevelSize: bevel, bevelOffset: -bevel, bevelThickness: bevel, bevelSegments: 1, curveSegments: 1 }); g.translate(0, 0, -w / 2 + bevel); g.rotateY(PI / 2); g.translate(x, 0, 0); return [g, c]; },
+  B: (c, f, y, l, h, w, x = 0, tilt = 0) => { const g = new T.BoxGeometry(w, h, l); g.rotateX(tilt); g.translate(x, y, -f); return [g, c]; },
+  C: (c, f, y, r, l, x = 0, r2 = r, seg = 10) => { const g = new T.CylinderGeometry(r, r2, l, seg); g.rotateX(-PI / 2); g.translate(x, y, -f); return [g, c]; }, // along the barrel, r at the front
+  X: (c, f, y, r, l, x = 0) => { const g = new T.CylinderGeometry(r, r, l, 8); g.rotateZ(PI / 2); g.translate(x, y, -f); return [g, c]; }, // screws, across the gun
+  V: (c, f, y, r, h, x = 0, r2 = r, seg = 10) => { const g = new T.CylinderGeometry(r, r2, h, seg); g.translate(x, y, -f); return [g, c]; }, // upright, r at the top
+  R: (c, f, y, r, t) => { const g = new T.TorusGeometry(r, t, 5, 12); g.translate(0, y, -f); return [g, c]; }, // ring sight
+  S: (c, f, y, r, sy = 1, detail = 1, x = 0) => { const g = new T.IcosahedronGeometry(r, detail); g.scale(1, sy, 1); g.translate(x, y, -f); return [g, c]; }
 };
-const model = id => { const g = new T.Group(); for (const p of MODELS[id]) g.add(part(...p)); return g; };
+const { P: Pf, B: Bx, C: Cy, X: Sc, V: Up, R: Rg, S: Ball } = mk;
+const curve = (a, b, n, f) => Array.from({ length: n + 1 }, (_, i) => f(a + (b - a) * i / n));
+const MODELS = {
+  rifle: () => [
+    Cy(K, .56, .03, .02, .3), Cy(K, .69, .03, .032, .17), Pf(OR, .088, [[.46, -.03], [.46, .06], [.43, .085], [-.12, .085], [-.12, -.03]]), Bx(K, .16, .094, .5, .018, .042),
+    Bx(K, .35, .022, .14, .034, .092), Bx(K, .14, .022, .17, .026, .092), Bx(K, .38, .062, .06, .016, .092), Bx(K, .28, .062, .06, .016, .092), Bx(K, .1, .062, .17, .014, .092),
+    Pf(OR, .08, [[.17, -.02], [.17, -.075], [.13, -.105], [-.13, -.105], [-.13, -.02]]), Bx(K, -.005, -.058, .05, .036, .088),
+    Pf(K, .056, [[.16, -.1], [.055, -.1], [.075, -.2], [.125, -.32], [.24, -.285], [.185, -.19]]), Pf(DK, .062, [[.135, -.12], [.12, -.12], [.137, -.2], [.18, -.295], [.195, -.29], [.152, -.2]]),
+    Pf(OR, .062, [[-.02, -.1], [-.11, -.1], [-.165, -.29], [-.07, -.3]]), Pf(K, .02, [[.05, -.1], [.05, -.15], [-.03, -.15], [-.03, -.1], [-.015, -.1], [-.015, -.137], [.037, -.137], [.037, -.1]], 0, null, .002),
+    Bx(K, -.145, .028, .045, .14, .094), Pf(OR, .07, [[-.165, .07], [-.24, .06], [-.27, .045], [-.42, .045], [-.42, -.18], [-.35, -.17], [-.27, -.05], [-.165, -.03]]), Bx(K, -.27, .005, .035, .05, .076), Bx(K, -.432, -.065, .028, .25, .078),
+    Bx(K, -.07, .108, .035, .02, .03), Rg(K, -.07, .145, .025, .007), Bx(K, .47, .085, .03, .07, .03), Rg(K, .47, .145, .025, .007), Sc(G, .09, -.05, .011, .092), Sc(G, -.09, -.05, .011, .092), Sc(G, .02, -.015, .009, .096)],
+  burst: () => [
+    Cy(K, .56, .03, .018, .32), Cy(DK, .69, .03, .026, .07), Pf(DK, .08, [[.47, -.05], [.47, .09], [.445, .185], [.42, .185], [.39, .09], [.39, -.05]]), Pf(DK, .1, [[.4, -.045], [.4, .07], [.36, .085], [.11, .085], [.09, .06], [.09, -.045]]),
+    Bx(K, .25, .052, .24, .03, .108), Bx(D2, .25, -.005, .26, .05, .106), Bx(K, .25, -.005, .24, .012, .11), Pf(DK, .086, [[.1, .09], [-.2, .09], [-.2, -.02], [-.13, -.1], [.1, -.1]]), Bx(K, -.02, .045, .16, .03, .094),
+    Pf(D2, .034, [[.09, .08], [.07, .165], [-.13, .165], [-.15, .08], [-.12, .08], [-.105, .142], [.045, .142], [.06, .08]]), Bx(K, -.11, .175, .02, .022, .034), Bx(K, .43, .188, .012, .012, .012),
+    Pf(K, .056, [[.09, -.1], [-.005, -.1], [.02, -.2], [.085, -.33], [.19, -.29], [.125, -.19]]), Pf(D2, .062, [[.06, -.12], [.045, -.12], [.065, -.2], [.125, -.305], [.14, -.3], [.082, -.2]]), Bx(DK, .145, -.315, .12, .03, .066, 0, -.35),
+    Pf(D2, .06, [[-.05, -.1], [-.13, -.1], [-.17, -.31], [-.075, -.31]]), Pf(DK, .066, [[-.19, .085], [-.38, .06], [-.38, .01], [-.19, .01]]), Pf(DK, .062, [[-.36, .04], [-.41, .04], [-.43, -.17], [-.35, -.17], [-.34, -.06], [-.24, .02], [-.28, .02]]), Bx(K, -.425, -.06, .03, .24, .074),
+    ...[[.43, .1], [.06, .15], [-.12, .15], [.07, -.07], [-.09, -.07], [.43, 0]].map(([f, y]) => Sc(G, f, y, .01, f > .4 ? .086 : y > .1 ? .04 : .094))],
+  shotgun: () => [
+    Cy(DK, .47, .062, .027, .62), Cy(K, .785, .062, .034, .06), Cy(K, .8, .062, .02, .04), Cy(DK, .42, .002, .025, .48), Cy(K, .67, .002, .03, .05), Bx(K, .74, .1, .02, .025, .012), Bx(DK, .66, .032, .03, .08, .045),
+    Pf(D2, .1, [[.55, -.035], [.55, .03], [.52, .045], [.28, .045], [.25, .03], [.25, -.035], [.29, -.05], [.51, -.05]]), ...[.3, .35, .4, .45, .5].map(f => Bx(K, f, -.004, .014, .07, .106)),
+    Pf(DK, .084, [[.22, .085], [-.14, .085], [-.19, .05], [-.17, -.06], [.12, -.075], [.22, -.04]]), Bx(K, .185, .03, .03, .1, .1), Bx(K, -.075, .03, .03, .1, .1),
+    ...[-1, 1].flatMap(s => [.135, .065, -.005].flatMap((f, i) => { const u = i < 2 ? 1 : -1; return [Up(RD, f, .02 - .012 * u, .028, .085, s * .055), Up('#f0951e', f, .02 + .05 * u, .03, .04, s * .055)]; })),
+    Pf(D2, .06, [[-.03, -.06], [-.12, -.055], [-.15, -.27], [-.05, -.28]]), Pf(DK, .066, [[-.15, .07], [-.21, .06], [-.43, -.02], [-.46, -.19], [-.38, -.21], [-.27, -.08], [-.16, -.045]]), Bx(K, -.452, -.105, .028, .2, .076, 0, -.17), Pf(K, .018, [[.08, -.07], [.08, -.13], [-.04, -.13], [-.04, -.06], [-.025, -.06], [-.025, -.117], [.065, -.117], [.065, -.07]], 0, null, .002),
+    Sc(G, -.12, .055, .012, .09), Sc(G, -.12, -.03, .012, .09)],
+  sniper: () => [
+    Cy(K, .84, .03, .019, .72), Cy(DK, 1.16, .03, .031, .2), Cy(K, 1.265, .03, .024, .02),
+    Pf(GR, .084, [[.53, -.045], [.53, .055], [.5, .075], [-.12, .075], [-.2, .03], [-.42, .03], [-.42, -.2], [-.33, -.2], [-.3, -.15], [-.24, -.19], [-.12, -.2], [-.09, -.14], [-.06, -.1], [.12, -.1], [.2, -.055]], 0, [[[-.13, -.045], [-.12, -.12], [-.17, -.155], [-.23, -.12], [-.22, -.05]]]),
+    Bx(K, .36, .035, .28, .022, .09), Bx(K, .02, .08, .26, .02, .05), Pf(K, .058, [[.13, -.09], [-.01, -.09], [0, -.2], [.12, -.2]]), ...[.04, .08].map(f => Bx(DK, f, -.15, .012, .09, .064)), Bx(K, -.435, -.085, .03, .235, .088), Bx(DK, -.3, .042, .17, .03, .06),
+    Cy(K, .06, .165, .024, .3), Cy(K, .235, .165, .044, .15, 0, .036), Cy(K, .31, .165, .046, .02), Cy('#e8dfae', .322, .165, .039, .006), Cy(K, -.115, .165, .038, .09, 0, .036), Cy('#38424f', -.162, .165, .03, .004), Bx(DK, .12, .115, .035, .07, .05), Bx(DK, -.01, .115, .035, .07, .05), Up(DK, .055, .2, .016, .03), Sc(DK, .055, .165, .016, .085),
+    Sc(K, -.03, .045, .01, .15, .03), Ball(K, -.03, .045, .018, 1, 1, .11), ...[[.47, .02], [.17, -.02], [.06, -.055], [-.09, -.09]].map(([f, y]) => Sc(G, f, y, .012, .09))],
+  rocket: () => [
+    Cy(DK, .12, .05, .05, .8), Cy(K, .5, .05, .062, .06), Cy(K, .2, .05, .058, .05), Cy('#d6462a', -.09, .05, .066, .34, 0, .06, 12), Cy(K, .1, .05, .07, .035, 0, .07, 12), Cy(K, -.27, .05, .068, .03, 0, .068, 12), Cy(DK, -.36, .05, .05, .16), Cy(K, -.48, .05, .054, .13, 0, .1, 12), Cy('#0a0a0c', -.547, .05, .085, .004, 0, .085, 12),
+    Cy(GR, .56, .05, .052, .08), Cy(GR, .67, .05, .08, .16, 0, .05), Cy('#2f6b22', .8, .05, .03, .12, 0, .08), Cy('#c9a23a', .875, .05, .014, .05),
+    Bx(K, .3, -.03, .07, .07, .05), Pf('#d6462a', .056, [[.34, -.055], [.26, -.055], [.24, -.21], [.32, -.215]]), Bx(K, -.04, -.03, .1, .07, .05), Pf('#d6462a', .056, [[-.01, -.055], [-.09, -.055], [-.13, -.24], [-.04, -.25]]), Pf(K, .018, [[.09, -.04], [.09, -.12], [-.02, -.12], [-.02, -.105], [.075, -.105], [.075, -.04]], 0, null, .002),
+    Bx(K, .2, .125, .1, .06, .035), Bx('#8fd0ff', .252, .135, .004, .034, .026), Bx(K, .42, .12, .014, .06, .012)],
+  pistol: () => [
+    Pf(D2, .072, [[.3, .02], [.3, .085], [.28, .1], [-.13, .1], [-.13, .02]]), Pf(DK, .066, [[.29, -.03], [.31, -.015], [.31, .025], [-.13, .025], [-.13, -.02], [-.06, -.045], [.23, -.045]]), Cy(K, .32, .065, .024, .06), Cy('#08080a', .352, .065, .014, .004),
+    ...[.17, .2, .23].map(f => Bx(K, f, .068, .014, .046, .078)), Bx(K, .06, .085, .11, .034, .078), ...[-.05, -.075, -.1].map(f => Bx(K, f, .06, .01, .055, .076)),
+    Pf(DK, .064, [[.03, -.035], [-.11, -.02], [-.12, -.07], [-.15, -.26], [-.03, -.275]]), Pf(K, .07, [[-.005, -.09], [-.095, -.085], [-.12, -.22], [-.03, -.23]]), Bx(K, -.092, -.28, .15, .026, .072, 0, .12), Pf(K, .018, [[.15, -.04], [.14, -.115], [.02, -.115], [.02, -.1], [.128, -.1], [.135, -.04]], 0, null, .002), Pf(K, .014, [[.08, -.04], [.055, -.095], [.045, -.09], [.06, -.04]], 0, null, .002),
+    Bx(K, -.1, .11, .04, .024, .018, -.022), Bx(K, -.1, .11, .04, .024, .018, .022), Bx(K, .27, .11, .02, .024, .012), Sc(G, .06, 0, .012, .072), Sc(G, -.1, 0, .009, .072)],
+  uzi: () => [
+    Pf(DK, .084, [[.27, -.01], [.29, .02], [.29, .075], [.27, .09], [-.24, .09], [-.24, -.09], [-.17, -.09], [-.1, -.055], [.17, -.055], [.22, -.03]]), Bx(DK, .05, .097, .34, .016, .05), ...[.058, .034].map(y => Bx(D2, .06, y, .3, .011, .094)), Bx(K, -.13, .0, .004, .17, .088),
+    Cy(K, .33, .045, .014, .1), Cy(DK, .3, .045, .028, .03), Bx(K, .24, .115, .03, .035, .012), Bx(K, .24, .105, .04, .014, .05), Pf(DK, .06, [[-.15, .09], [-.16, .125], [-.215, .125], [-.24, .09]]),
+    Pf(DK, .072, [[.09, -.05], [-.05, -.05], [-.085, -.23], [.045, -.245]]), Pf('#3a4650', .052, [[.03, -.235], [-.07, -.225], [-.11, -.43], [-.005, -.45]]), Bx('#2a343d', -.058, -.442, .12, .024, .06, 0, .19), Pf(K, .018, [[.17, -.05], [.15, -.12], [.06, -.12], [.06, -.105], [.138, -.105], [.155, -.05]], 0, null, .002),
+    ...[[.26, .015], [.21, -.01], [-.03, -.02], [-.2, -.065]].map(([f, y]) => Sc(G, f, y, .013, .092)), Sc(G, -.19, .1, .014, .068)],
+  revolver: () => [
+    Cy(LG, .27, .072, .032, .32), Cy('#1b1c20', .432, .072, .018, .004), Bx(SV, .26, .1, .3, .02, .022), Bx(SV, .41, .118, .03, .02, .01), Cy(SV, .3, .022, .017, .22), Pf(SV, .036, [[.31, .0], [.33, .04], [.1, .045], [.1, -.01]]),
+    Pf(LG, .058, [[.14, .105], [-.09, .105], [-.13, .06], [-.13, -.01], [-.1, -.045], [.1, -.05], [.14, -.01]], 0, [[[.095, .085], [-.045, .085], [-.045, -.015], [.095, -.015]]]), Cy(SV, .025, .035, .054, .12, 0, .054, 8), ...[0, 1, 2, 3, 4, 5].map(i => Bx('#8c909c', .035, .035 + Math.sin(i * PI / 3 + .52) * .051, .07, .012, .012, Math.cos(i * PI / 3 + .52) * .051)),
+    ...[-1, 1].map(s => Cy('#e0a02c', .088, .035 + .02 * s, .009, .012, .038 * s)), Pf(DK, .02, [[-.11, .08], [-.15, .115], [-.175, .11], [-.15, .06], [-.13, .04]], 0, null, .003), Pf(K, .056, [[-.05, -.035], [-.13, .02], [-.17, -.04], [-.16, -.12], [-.2, -.25], [-.09, -.29], [-.055, -.19], [-.075, -.12]]), Pf(SV, .016, [[.08, -.045], [.075, -.115], [-.04, -.115], [-.04, -.1], [.06, -.1], [.065, -.045]], 0, null, .002), Pf(DK, .012, [[.025, -.04], [0, -.09], [-.012, -.088], [.005, -.04]], 0, null, .002),
+    Sc(G, .1, -.015, .011, .064), Sc(G, -.125, -.24, .012, .062)],
+  katana: () => {
+    const at = t => -.17 * t * t + .02 * t, w = .066, e = curve(0, 1, 9, t => [at(t) + w * .55, .1 + t * .92]), b = curve(0, 1, 9, t => [at(t) - w * .45, .1 + t * .92]), tip = [at(1.06) - w * .42, .1 + 1.07 * .92], m = curve(0, 1, 9, t => [at(t) + w * .1, .1 + t * .92]);
+    return [Pf('#dfe3ea', .012, [...e, tip, ...[...b].reverse()], 0, null, .003), Pf('#aeb3bf', .02, [...m, tip, ...[...b].reverse()], 0, null, .004), Up(K, .003, .09, .085, .02, 0, .085, 8), Up(DK, .003, .104, .05, .012, 0, .05, 8), Bx(RD, .003, .12, .05, .03, .028), Bx(WH, .003, .128, .052, .01, .03), Pf(K, .046, [[.032, .08], [-.026, .08], [-.04, -.26], [.018, -.26]]), Bx(DK, -.011, -.262, .07, .022, .054), ...[0, 1, 2, 3, 4].map(i => { const y = .03 - i * .058, f = .002 - i * .0025; return Pf('#d9dbe0', .052, [[f, y + .021], [f + .012, y], [f, y - .021], [f - .012, y]], 0, null, .001); })];
+  },
+  maul: () => [
+    Up(BR, 0, .2, .027, 1.0, 0, .029, 8), Up(D2, 0, -.18, .034, .1, 0, .034, 8), Up(BR, 0, -.27, .026, .09, 0, .036, 8), Up(D2, 0, .18, .034, .06, 0, .034, 8), Up(D2, 0, .5, .042, .08, 0, .034, 8), Up(DK, 0, .55, .06, .05, 0, .045, 8),
+    Pf(D2, .22, [[.11, .59], [.11, .78], [.075, .815], [-.075, .815], [-.11, .78], [-.11, .59], [-.075, .555], [.075, .555]], 0, null, .02), Bx(DK, 0, .685, .07, .275, .235), Bx(DK, 0, .685, .24, .06, .234),
+    ...[1, -1].flatMap(s => [Cy(DK, s * .17, .685, s > 0 ? .13 : .1, .13, 0, s > 0 ? .1 : .13, 8), Cy(D2, s * .275, .685, s > 0 ? .165 : .13, .1, 0, s > 0 ? .13 : .165, 8), Cy(DK, s * .35, .685, .165, .055, 0, .165, 8), Cy('#4a505e', s * .385, .685, s > 0 ? .145 : .165, .02, 0, s > 0 ? .165 : .145, 8)]), Up(D2, 0, .83, .035, .03, 0, .05, 8)],
+  knife: () => [
+    Pf('#c3c7d0', .012, [[.035, .07], [.035, .12], [.05, .15], [.055, .33], [.03, .45], [-.012, .54], [-.03, .42], [-.035, .15], [-.03, .07]], 0, null, .003), Pf('#9aa0ad', .02, [[-.004, .1], [-.004, .38], [-.016, .47], [-.03, .4], [-.034, .15], [-.03, .1]], 0, null, .004),
+    Pf(D2, .05, [[.075, .055], [.09, .075], [.07, .085], [-.06, .075], [-.075, .06], [-.06, .05]], 0, null, .006), ...[0, 1, 2, 3, 4].map(i => Up(i % 2 ? K : DK, 0, .032 - i * .044, .027, .042, 0, .03, 8)), Up(D2, 0, -.18, .032, .026, 0, .03, 8)],
+  grenade: () => [
+    Ball('#1f6b2a', 0, .04, .105, 1.08), Up('#2d8a3a', 0, .045, .115, .022, 0, .115, 12), Up('#1a5923', 0, -.072, .05, .03, 0, .042, 8), Up('#1a5923', 0, .15, .048, .04, 0, .06, 8), Up('#f0951e', 0, .178, .054, .022, 0, .054, 8), Up(DK, 0, .205, .032, .04, 0, .045, 8),
+    Pf(D2, .05, [[.05, .3], [-.05, .3], [-.115, .24], [-.14, .15], [-.115, .02], [-.095, .02], [-.105, .14], [-.075, .21], [-.03, .22], [.035, .22]]), Sc(G, -.02, .275, .012, .056), Sc(G, .015, .24, .012, .056), (() => { const g = new T.TorusGeometry(.032, .006, 5, 12); g.rotateY(PI / 2); g.translate(.045, .24, -.05); return [g, LG]; })()],
+  medkit: () => {
+    const top = [[.13, .02], [.115, .12], [.08, .165], [-.08, .165], [-.115, .12], [-.13, .02]], low = [[.13, -.03], [.115, -.1], [.09, -.115], [-.09, -.115], [-.115, -.1], [-.13, -.03]], grow = (p, k) => p.map(([f, y]) => [f * k, y > 0 ? y + .004 : y - .003]);
+    return [Pf(WH, .38, top, 0, null, .025), Pf(RD, .145, grow(top, 1.035), 0, null, .004), Pf(WH, .36, low, 0, null, .02), Pf(RD, .145, grow(low, 1.035), 0, null, .004), Bx(K, 0, .012, .285, .03, .4), Bx(DK, 0, -.02, .275, .03, .385), Bx(WH, 0, .172, .1, .008, .034), Bx(WH, 0, .172, .034, .008, .1),
+      ...[1, -1].flatMap(s => [Bx(WH, s * .129, .075, .008, .078, .027, 0, s * -.15), Bx(WH, s * .129, .075, .008, .027, .078, 0, s * -.15)]), ...[1, -1].flatMap(s => [1, -1].map(x => Bx(G, s * .115, .12, .014, .016, .02, x * .155)))];
+  },
+  warp: () => { const g = new T.IcosahedronGeometry(.12, 0), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), k = 1 + .13 * Math.sin(x * 61 + y * 37 + z * 23); a.setXYZ(i, x * k, y * k * 1.05, z * k); } g.rotateZ(.4); g.translate(0, .06, 0); return [[g, '#8a1f9c', 1]]; }
+};
+const SIGHT = { rifle: .145, burst: .188, shotgun: .108, sniper: .165, rocket: .137, pistol: .122, uzi: .132, revolver: .13 }; // sight height, lined up with the screen centre when aiming
+const gunMat = new T.MeshPhongMaterial({ vertexColors: true, shininess: 45, specular: 0x3a3d46 }), gemMat = new T.MeshPhongMaterial({ vertexColors: true, shininess: 90, specular: 0xffa8ff, emissive: 0x4a0a5c });
+const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 4, 32, 32, 32); r.addColorStop(0, '#ff8cf0cc'); r.addColorStop(.5, '#e060ff55'); r.addColorStop(1, '#e060ff00'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
+const baked = {};
+function bakeModel(id) {
+  const pos = [], nor = [], col = [], c = new T.Color(); let gem = false;
+  for (const [g0, hex, shine] of MODELS[id]()) { const g = g0.index ? g0.toNonIndexed() : g0; g.computeVertexNormals(); c.set(hex); gem = gem || !!shine; const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); let k = 1; if (gem) k = .7 + ((i / 3 | 0) * 7 % 10) / 14; col.push(c.r * k, c.g * k, c.b * k); } g0.dispose(); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); return { g, gem };
+}
+const model = id => {
+  const b = baked[id] || (baked[id] = bakeModel(id)), o = new T.Group(), m = new T.Mesh(b.g, b.gem ? gemMat : gunMat); m.castShadow = true; o.add(m);
+  if (b.gem) { const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, depthWrite: false, transparent: true, fog: false })); s.scale.setScalar(.5); s.position.y = .06; o.add(s); } return o;
+};
 const SKINS = ['#f3c49b', '#c98d5e', '#8a5a3a', '#ffd9b8', '#6d4530'];
 function faceTex(skin, i) {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = skin; g.fillRect(0, 0, 64, 64); g.fillStyle = '#1b1820'; g.strokeStyle = '#1b1820'; g.lineWidth = 4; g.lineCap = 'round';
@@ -565,7 +710,7 @@ function flashAt(p, i, c) { flash.position.copy(p); flash.intensity = i; flash.c
 let shake = 0;
 function explode(p, owner, wp) {
   const r = 4.8, b = booms[oi++ % 6]; b.t = 1; b.r = r * .75; b.m.visible = true; b.m.position.copy(p); b.m.material.color.set('#ffb13d');
-  spark(p, 26, ['#ffb13d', '#ff6a2b', '#fff1c9', '#5c5a6e'], 11, .26, .9); flashAt(p, 90, '#ffa14a'); noise(.75, 1600, 60, 1.1, p); tone(110, 28, .6, .9, 'sine', p);
+  spark(p, 26, ['#ffb13d', '#ff6a2b', '#fff1c9', '#5c5a6e'], 11, .26, .9); flashAt(p, 90, '#ffa14a'); sfx('boom', 1.1, p);
   shake = Math.min(1, shake + 6 / (4 + cam.position.distanceTo(p)));
   if (owner.local) for (const f of fighters) {
     if (!f.alive || (f.team === owner.team && f !== owner)) continue; const c = f.pos.clone(); c.y += .9; const d = c.distanceTo(p); if (d > r + .4) continue;
@@ -587,7 +732,7 @@ function arm(f) { f.g = f.load.map(id => ({ w: W[id], ammo: W[id].mag || 0, cd: 
 function equip(f, s) {
   if (s === f.slot || !f.g[s]) return; if (s === 3 && f.g[3].cd > 0) { if (f === P) tone(200, 150, .1, .15, 'square'); return; }
   if (f.slot >= 0) f.last = f.slot; f.slot = s; f.rel = 0; f.burst = 0; f.cool = Math.max(f.cool > .25 ? .25 : 0, .22); f.swap = 1; f.bloom = 0;
-  f.b.hand.clear(); f.b.hand.add(model(f.g[s].w.id)); if (f === P) { setView(); hudSlots(); tone(500, 700, .05, .08, 'triangle'); }
+  f.b.hand.clear(); f.b.hand.add(model(f.g[s].w.id)); if (f === P) { setView(); hudSlots(); sfx(s === 2 ? 'blade' : s === 3 ? 'pin' : 'rack', .22); }
 }
 function spawn(f, n) {
   const x = (MW - 3) * (f.team ? 1 : -1); f.pos.set(x, 0, [0, -5, 5][n] * (f.team ? 1 : -1)); f.vel.set(0, 0, 0); f.wish.set(0, 0, 0); f.yaw = f.team ? PI / 2 : -PI / 2; f.pitch = 0; f.hp = 100; f.alive = true; f.sliding = 0; f.slideCd = 0; f.stepY = 0; f.ground = true; f.land = 0;
@@ -651,7 +796,7 @@ function runShots(dt) {
     while (left > 1e-4 && n++ < 4 && !go) {
       const d = s.v.clone().normalize(), wt = rayWorld(s.p, d, left), nn = wallN.clone(), h = rayFighters(s.p, d, wt, s.f);
       if (h.who && s.type !== 'warp') { s.p.addScaledVector(d, h.t); if (s.type === 'rocket') { go = true; break; } s.v.multiplyScalar(-.2); left = 0; }
-      else if (wt < left - 1e-6) { s.p.addScaledVector(d, Math.max(0, wt - .02)).addScaledVector(nn, .06); left -= wt; if (s.type !== 'grenade') { go = true; s.n = nn; break; } const k = s.v.dot(nn); s.v.addScaledVector(nn, -1.5 * k).multiplyScalar(.78); if (Math.abs(k) > 2) tone(300, 200, .05, .2, 'square', s.p); if (s.v.length() < .8) { s.v.set(0, 0, 0); left = 0; } else left *= .6; }
+      else if (wt < left - 1e-6) { s.p.addScaledVector(d, Math.max(0, wt - .02)).addScaledVector(nn, .06); left -= wt; if (s.type !== 'grenade') { go = true; s.n = nn; break; } const k = s.v.dot(nn); s.v.addScaledVector(nn, -1.5 * k).multiplyScalar(.78); if (Math.abs(k) > 2) sfx('shell', .4, s.p); if (s.v.length() < .8) { s.v.set(0, 0, 0); left = 0; } else left *= .6; }
       else { s.p.addScaledVector(d, left); left = 0; }
     }
     if (Math.abs(s.p.x) > MW || Math.abs(s.p.z) > MD || s.p.y > 60) { s.p.x = clamp(s.p.x, -MW + .5, MW - .5); s.p.z = clamp(s.p.z, -MD + .5, MD - .5); go = true; }
@@ -660,13 +805,13 @@ function runShots(dt) {
   }
 }
 function warp(f, p, n) {
-  if (!f.local) { spark(p, 12, ['#a04dff', '#3df2e0'], 4, .16, .6, 0); tone(300, 1400, .25, .3, 'sine', p); return; }
+  if (!f.local) { spark(p, 12, ['#a04dff', '#ff7ae0'], 4, .16, .6, 0); tone(300, 1400, .25, .3, 'sine', p); return; }
   if (!f.alive) return; const q = p.clone(); if (n) q.addScaledVector(n, .5); if (n && n.y === 0) q.y = Math.max(0, q.y - 1); q.x = clamp(q.x, -MW + R, MW - R); q.z = clamp(q.z, -MD + R, MD - R);
-  for (let i = 0; i < 16 && blocked(q); i++) q.y += .25; if (blocked(q)) return; const a = eye(f); spark(a, 12, ['#a04dff', '#3df2e0'], 4, .16, .6, 0);
-  f.pos.copy(q); f.vel.set(0, 0, 0); f.stepY = 0; tracer(a, eye(f), '#a04dff', .12, .4); spark(eye(f), 12, ['#a04dff', '#3df2e0'], 4, .16, .6, 0); tone(300, 1400, .25, .3, 'sine', f === P ? null : f.pos);
+  for (let i = 0; i < 16 && blocked(q); i++) q.y += .25; if (blocked(q)) return; const a = eye(f); spark(a, 12, ['#a04dff', '#ff7ae0'], 4, .16, .6, 0);
+  f.pos.copy(q); f.vel.set(0, 0, 0); f.stepY = 0; tracer(a, eye(f), '#a04dff', .12, .4); spark(eye(f), 12, ['#a04dff', '#ff7ae0'], 4, .16, .6, 0); tone(300, 1400, .25, .3, 'sine', f === P ? null : f.pos);
 }
 function swing(f, w) {
-  tell({ t: 'm', id: f.id }); f.punch = 1; f.swingT = .1; noise(.16, 2400, 500, .3, f === P ? null : f.pos);
+  tell({ t: 'm', id: f.id }); f.punch = 1; f.swingT = .1; sfx(w.id === 'maul' ? 'heavy' : 'blade', .5, f === P ? null : f.pos);
 }
 function meleeHit(f, w) {
   const e = eye(f), d = aimDir(f.yaw, f.pitch); if (f === P) stats.shots++; let hit = 0;
@@ -674,12 +819,12 @@ function meleeHit(f, w) {
     if (!q.alive || q.team === f.team) continue; const c = q.pos.clone(); c.y = clamp(e.y, q.pos.y + .3, q.pos.y + 1.8); const v = c.clone().sub(e), l = v.length(); if (l > w.melee + .4 || l > .9 && v.dot(d) / l < .72 || !clear(e, c)) continue;
     const back = w.id === 'knife' && aimDir(q.yaw, 0).dot(aimDir(f.yaw, 0)) > .4; hit = 1; const push = w.push ? d.clone().multiplyScalar(w.push).setY(6) : null; spark(c, 6, ['#fff', q.team ? '#ff8d9c' : '#7cc0ff'], 4, .12, .4); hurt(q, w.dmg * (back ? 2 : 1), f, back, w, c, push);
   }
-  if (hit) { if (f === P) stats.hits++; noise(.12, 1200, 200, .5, f === P ? null : f.pos); } else { const t = rayWorld(e, d, w.melee); if (t < w.melee) { spark(e.addScaledVector(d, t), 5, ['#fff', '#ffe08a'], 3, .08, .3); tone(900, 500, .06, .12, 'square', f === P ? null : f.pos); } }
+  if (hit) { if (f === P) stats.hits++; sfx(w.id === 'maul' ? 'thud' : 'slash', .7, f === P ? null : f.pos); } else { const t = rayWorld(e, d, w.melee); if (t < w.melee) { spark(e.addScaledVector(d, t), 5, ['#fff', '#ffe08a'], 3, .08, .3); sfx(w.id === 'maul' ? 'thud' : 'clang', .4, f === P ? null : f.pos); } }
 }
 function utility(f, g) {
   const w = g.w, e = eye(f), d = aimDir(f.yaw, f.pitch); if (g.cd > 0) return;
   if (w.util === 'med') { if (f.hp >= 100) { if (f === P) note('Already at full health'); return; } f.hp = Math.min(100, f.hp + 50); f.drawTag(); if (f === P) hudHp(); const c = f.pos.clone(); c.y += 1; spark(c, 10, ['#7dffb0', '#fff'], 3, .14, .8, -.2); tone(520, 1040, .3, .25, 'sine', f === P ? null : f.pos); }
-  else { launch(f, w, w.util, muzzle(f, e, d), d, w.util === 'warp' ? 21 : 17); noise(.1, 1500, 500, .2, f === P ? null : f.pos); }
+  else { launch(f, w, w.util, muzzle(f, e, d), d, w.util === 'warp' ? 21 : 17); sfx('pin', .4, f === P ? null : f.pos); sfx('blade', .25, f === P ? null : f.pos, .08); }
   g.cd = w.cd; f.cool = .35; f.punch = 1; f.back = .3;
 }
 function useWeapon(f, held, press, dt) {
@@ -687,13 +832,13 @@ function useWeapon(f, held, press, dt) {
   for (const q of f.g) if (q.cd > 0) q.cd -= dt;
   if (f.back > 0 && (f.back -= dt) <= 0 && f.slot === 3) equip(f, f.last === 3 ? 0 : f.last);
   if (f.swingT > 0 && (f.swingT -= dt) <= 0 && w.melee) meleeHit(f, w);
-  if (f.rel > 0) { f.rel -= dt; if (f.rel <= 0) { g.ammo = w.mag; if (f === P) { hudAmmo(); tone(700, 900, .06, .2, 'square'); } } return; }
+  if (f.rel > 0) { f.rel -= dt; if (f.rel <= 0) { g.ammo = w.mag; if (f === P) hudAmmo(); } return; }
   if (f.burst > 0 && f.cool <= 0 && g.ammo > 0) { shoot(f, g); f.burst--; f.cool = f.burst ? .065 : w.rate - .13; return; } if (g.ammo <= 0) f.burst = 0;
   if (w.mag && g.ammo <= 0) { if (f.cool <= 0) reload(f); return; }
   if (f.cool > 0 || !(w.auto || w.melee ? held : press)) return; if (f === P) P.press = 0;
   if (w.melee) { swing(f, w); f.cool = w.rate; } else if (w.util) utility(f, g); else { shoot(f, g); f.cool = w.rate; if (w.burst) { f.burst = w.burst - 1; f.cool = .065; } }
 }
-function reload(f) { const g = f.g[f.slot]; if (!g.w.mag || f.rel > 0 || g.ammo === g.w.mag) return; f.rel = g.w.rel; f.burst = 0; if (f === P) { hudAmmo(); tone(300, 200, .06, .2, 'square'); tone(420, 380, .06, .2, 'square', null, g.w.rel * .55); } }
+function reload(f) { const g = f.g[f.slot]; if (!g.w.mag || f.rel > 0 || g.ammo === g.w.mag) return; f.rel = g.w.rel; f.burst = 0; if (f === P) { hudAmmo(); reloadSound(g.w.id, g.w.rel); } }
 function moveFighter(f, dt) {
   const w = f.g[f.slot].w, v = f.vel, sp = (w.melee ? 8.9 : w.id === 'rocket' || w.id === 'sniper' ? 7 : 7.7) * (f === P ? 1 - .38 * P.aim : .9), l = Math.hypot(v.x, v.z); f.slideCd -= dt;
   if (f.wantSlide && f.ground && !f.sliding && f.slideCd <= 0 && f.wish.lengthSq() > .1) { f.sliding = .001; const b = Math.max(12.5, l * 1.05); v.x = f.wish.x * b; v.z = f.wish.z * b; noise(.35, 900, 200, .3, f === P ? null : f.pos); }
@@ -747,7 +892,14 @@ function think(b, dt) {
 
 /* ---------- player ---------- */
 const keys = {}, P = { yaw: 0, pitch: 0, aim: 0, rec: 0, press: 0, load: [], team: 0 }; let view = new T.Group(), viewGun = null; vscene.add(view); view.scale.setScalar(.8);
-function setView() { view.clear(); const id = P.g[P.slot].w.id; viewGun = model(id); view.add(viewGun); const s = P.team ? '#ff3b55' : '#1c8dff', sk = SKINS[P.i % 5]; view.add(part(.02, -.17, .22, .11, .12, .3, sk), part(.05, -.2, .5, .14, .15, .4, s)); if (P.slot < 2 && !['pistol', 'uzi', 'revolver'].includes(id)) { const l = new T.Group(); l.add(part(0, 0, 0, .11, .11, .22, sk), part(0, -.02, .28, .14, .14, .4, s)); l.position.set(-.1, -.12, -.14); l.rotation.set(.15, -.6, 0); view.add(l); } }
+function setView() { // the weapon and the arms holding it
+  view.clear(); const id = P.g[P.slot].w.id, s = P.team ? '#ff3b55' : '#1c8dff', sk = SKINS[P.i % 5]; viewGun = model(id); view.add(viewGun);
+  const armTo = (x, y, z, rx, ry) => { const l = new T.Group(); l.add(part(0, 0, 0, .1, .1, .14, sk), part(0, 0, .34, .13, .13, .56, s)); l.position.set(x, y, z); l.rotation.set(rx, ry, 0, 'YXZ'); view.add(l); };
+  if (id === 'medkit') { armTo(.2, -.03, .1, .35, .25); armTo(-.2, -.03, .1, .35, -.25); }
+  else if (id === 'maul') { armTo(.03, .02, .07, .5, .35); armTo(-.03, -.16, .08, .35, -.5); }
+  else if (P.slot > 1) armTo(.02, id === 'warp' || id === 'grenade' ? -.09 : -.08, .07, .45, .25);
+  else { armTo(.015, -.2, .13, .42, .22); if (!['pistol', 'uzi', 'revolver'].includes(id)) armTo(-.03, -.09, id === 'sniper' ? -.3 : id === 'shotgun' ? -.36 : id === 'rocket' ? -.27 : -.27, .3, -.62); }
+}
 function player(dt) {
   if (!P.alive) return; const f = (keys.w ? 1 : 0) - (keys.s ? 1 : 0) + (stick.y || 0), r = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + (stick.x || 0), s = Math.sin(P.yaw), c = Math.cos(P.yaw);
   P.wish.set(-s * f + c * r, 0, -c * f - s * r); if (P.wish.lengthSq() > 1) P.wish.normalize(); P.wantJump = keys.jump; P.wantSlide = !!keys.slide; if (state !== 'live') { P.wish.set(0, 0, 0); P.wantJump = P.wantSlide = false; }
@@ -757,20 +909,20 @@ function player(dt) {
   if (touch && S.auto === 'on' && state === 'live' && !paused && !w.util && P.rel <= 0) { const e = eye(P), d = aimDir(P.yaw, P.pitch), far = w.melee ? w.melee + .3 : w.pellets ? 13 : 70; af = !!rayFighters(e, d, rayWorld(e, d, far), P).who && (!w.scope || P.aim > .8); }
   onFoe = af; if (state === 'live') useWeapon(P, keys.fire || af, P.press > 0 || af, dt); else P.cool -= dt;
 }
-let onFoe = false; const rest = new T.Vector3(), sway = { x: 0, y: 0 }; let deadBy, deadT = 0;
+let onFoe = false, scoped = false; const rest = new T.Vector3(), sway = { x: 0, y: 0 }; let deadBy, deadT = 0;
 function camera(dt) {
   const m = calm ? 0 : 1; shake = Math.max(0, shake - dt * 2.2); let fov = +S.fov;
   if (P.alive) {
     const w = P.g[P.slot].w, e = eye(P); P.eh = P.eh === undefined ? 1.75 : P.eh + ((P.sliding ? 1.05 : 1.75) - P.eh) * (1 - Math.exp(-16 * dt)); e.y = P.pos.y + P.eh - P.stepY - P.land * .12 * m;
     const sh = shake * shake * .06 * m; cam.position.copy(e); cam.rotation.set(P.pitch + rnd(-sh, sh), P.yaw + rnd(-sh, sh), (P.sliding ? .05 : 0) * m, 'YXZ');
     fov = w.scope ? fov + (22 - fov) * P.aim : fov * (1 - .26 * P.aim); if (!calm) fov += clamp(Math.hypot(P.vel.x, P.vel.z) - 9, 0, 5) * 1.4 * (1 - P.aim);
-    const l = Math.min(1, Math.hypot(P.vel.x, P.vel.z) / 8) * (P.ground && !P.sliding ? 1 : 0) * (1 - P.aim) * m, sc = w.scope && P.aim > .85; view.visible = !sc; $('#scope').hidden = !sc;
+    const l = Math.min(1, Math.hypot(P.vel.x, P.vel.z) / 8) * (P.ground && !P.sliding ? 1 : 0) * (1 - P.aim) * m, sc = w.scope && P.aim > .85; view.visible = !sc; $('#scope').hidden = !sc; if (sc !== scoped) { scoped = sc; document.body.classList.toggle('scoped', sc); }
     sway.x *= Math.exp(-12 * dt); sway.y *= Math.exp(-12 * dt); const nar = innerWidth < innerHeight ? .1 : 0;
-    const hy = w.id === 'sniper' ? -.16 : w.id === 'rocket' ? -.24 : -.125; rest.set(.27 - nar, -.25, -.74).lerp(new T.Vector3(0, hy * .85, -.62), P.aim);
+    rest.set(w.id === 'medkit' ? 0 : .27 - nar, w.id === 'medkit' ? -.3 : w.melee ? -.27 : -.22, -.74).lerp(w.id === 'rocket' ? new T.Vector3(.2, -.2, -.68) : new T.Vector3(0, -(SIGHT[w.id] || .13) * .8, -.6), P.aim);
     view.position.set(rest.x + Math.sin(P.walk) * .016 * l + sway.x, rest.y + Math.abs(Math.cos(P.walk)) * .016 * l + sway.y - P.swap * .3 - P.land * .05, rest.z + (w.melee ? 0 : P.punch * .09));
     const R0 = P.rel > 0 ? Math.sin(PI * clamp(1 - P.rel / w.rel, 0, 1)) : 0; view.rotation.set((w.melee ? -.35 - P.punch * 1.35 : P.punch * .13) - R0 * .75 - P.swap * .6, w.melee ? .15 + P.punch * .8 : .02 * (1 - P.aim) + R0 * .3, (w.melee ? -.35 + P.punch * .9 : 0) + R0 * .45 + (P.sliding ? .25 * (1 - P.aim) : 0));
   } else {
-    view.visible = false; $('#scope').hidden = true; deadT += dt; const mate = deadT > 1.6 && fighters.find(f => f.alive && f !== P && f.team === P.team), q = mate || P, a = mate ? mate.yaw : P.yaw + deadT * .25, d = aimDir(a, -.3), o = new T.Vector3(q.pos.x, q.pos.y + 1.9, q.pos.z), back = d.negate(), t = Math.min(4.2, rayWorld(o, back, 4.6) - .3);
+    view.visible = false; $('#scope').hidden = true; if (scoped) { scoped = false; document.body.classList.remove('scoped'); } deadT += dt; const mate = deadT > 1.6 && fighters.find(f => f.alive && f !== P && f.team === P.team), q = mate || P, a = mate ? mate.yaw : P.yaw + deadT * .25, d = aimDir(a, -.3), o = new T.Vector3(q.pos.x, q.pos.y + 1.9, q.pos.z), back = d.negate(), t = Math.min(4.2, rayWorld(o, back, 4.6) - .3);
     cam.position.copy(o).addScaledVector(back, Math.max(.3, t)); cam.rotation.order = 'YXZ'; if (!mate && deadBy && deadBy !== P && deadBy.alive) { cam.lookAt(deadBy.pos.x, deadBy.pos.y + 1.2, deadBy.pos.z); } else cam.lookAt(o);
   }
   if (Math.abs(cam.fov - fov) > .01) { cam.fov += (fov - cam.fov) * (P.alive && P.aim ? 1 : 1 - Math.exp(-14 * dt)); cam.updateProjectionMatrix(); }
@@ -779,7 +931,7 @@ function camera(dt) {
 /* ---------- match flow ---------- */
 let state = 'menu', paused = false, score = [0, 0], round = 0, clock = 0, phase = 0, stats, lastWin = -1; const WIN = 5, LEN = 90;
 const loadout = () => [S.w0, S.w1, S.w2, S.w3];
-const botLoad = () => [pick(S.skill === 'easy' ? ['rifle', 'burst', 'shotgun'] : ['rifle', 'rifle', 'burst', 'shotgun', 'sniper', 'rocket']), pick(['pistol', 'uzi', 'revolver']), pick(['katana', 'hammer', 'knife']), pick(['grenade', 'medkit', 'grenade'])];
+const botLoad = () => [pick(S.skill === 'easy' ? ['rifle', 'burst', 'shotgun'] : ['rifle', 'rifle', 'burst', 'shotgun', 'sniper', 'rocket']), pick(['pistol', 'uzi', 'revolver']), pick(['katana', 'maul', 'knife']), pick(['grenade', 'medkit', 'grenade'])];
 function startMatch() {
   if (net) { if (net.host) hostStart(); return; } const names = [...NAMES].sort(() => Math.random() - .5), r = [];
   for (let t = 0; t < 2; t++) for (let i = 0; i < +S.mode; i++) r.push(r.length ? { id: 'b' + r.length, name: names.pop(), team: t, i: r.length, load: botLoad() } : { id: 'me', name: 'You', team: 0, i: 0, load: loadout(), me: 1 }); buildMatch(r, S.map);
@@ -792,9 +944,9 @@ function buildMatch(roster, map) {
 function showGame() { cam.clearViewOffset(); $('#hud').hidden = false; $('#panel').hidden = true; $('#end').hidden = true; document.body.classList.toggle('range', range); setTouch(touch); }
 function clearAll() { for (const f of fighters) scene.remove(f.b.g); fighters = []; for (const s of shots) scene.remove(s.m); shots = []; }
 function nextRound() { round++; beginRound(); sendRound(); }
-function beginPlayer() { P.load = loadout(); spawn(P, 0); P.b.g.visible = false; P.ai = null; P.aim = P.rec = P.press = 0; P.eh = 1.75; hurtA = dirA = 0; }
+function beginPlayer() { P.load = loadout(); spawn(P, 0); P.b.g.visible = false; P.ai = null; P.aim = P.rec = P.press = 0; if (touch) { keys.aim = false; aimLit(); } P.eh = 1.75; hurtA = dirA = 0; }
 function beginRound() {
-  for (const s of shots) scene.remove(s.m); shots = []; const n = [0, 0]; P.load = loadout(); for (const f of fighters) { spawn(f, n[f.team]++); f.np = null; f.miss = 0; } P.b.g.visible = false; P.ai = null; P.aim = P.rec = P.press = 0; P.eh = 1.75; document.body.classList.remove('dead');
+  for (const s of shots) scene.remove(s.m); shots = []; const n = [0, 0]; P.load = loadout(); for (const f of fighters) { spawn(f, n[f.team]++); f.np = null; f.miss = 0; } P.b.g.visible = false; P.ai = null; P.aim = P.rec = P.press = 0; if (touch) { keys.aim = false; aimLit(); } P.eh = 1.75; document.body.classList.remove('dead');
   state = 'ready'; phase = 3; clock = LEN; hurtA = dirA = 0; hudAll(); big(`Round ${round}`, score[0] === WIN - 1 || score[1] === WIN - 1 ? 'Match point' : 'First to ' + WIN); cd = 4;
 }
 function endRound(w) {
@@ -860,7 +1012,8 @@ function hudFrame(dt) {
 const KEY = { KeyW: 'w', ArrowUp: 'w', KeyS: 's', ArrowDown: 's', KeyA: 'a', ArrowLeft: 'a', KeyD: 'd', ArrowRight: 'd', Space: 'jump', ShiftLeft: 'slide', ShiftRight: 'slide', KeyC: 'slide' };
 const inMatch = () => state === 'ready' || state === 'live' || state === 'over', playing = () => !paused && inMatch(), running = () => inMatch() && (!paused || !!net); // an online match keeps going behind the menu
 let lockT = 0, touch = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches, locked = false; const stick = { x: 0, y: 0 }; 
-function setTouch(on) { if (S.touch !== 'auto') on = S.touch === 'on'; touch = on; document.body.classList.toggle('touch', on); $('#touch').hidden = !(on && playing()); }
+const aimLit = () => $('#touch [data-k=aim]').classList.toggle('on', !!keys.aim);
+function setTouch(on) { if (S.touch !== 'auto') on = S.touch === 'on'; touch = on; document.body.classList.toggle('touch', on); $('#touch').hidden = !(on && playing()); aimLit(); }
 // Follow whichever the player used last, so tablets with a mouse and touch-screen laptops both work.
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !touch) setTouch(true); else if (e.pointerType === 'mouse' && touch) setTouch(false); }, true);
 // If the browser refuses to capture the mouse, plain mouse movement still turns the view.
@@ -882,7 +1035,7 @@ addEventListener('keyup', e => { if (KEY[e.code]) keys[KEY[e.code]] = false; });
 addEventListener('blur', () => { if (playing()) pause(); }); document.addEventListener('visibilitychange', () => document.hidden && pause());
 { // touch: left half moves, right half looks, buttons act (dragging the fire button also aims)
   const el = $('#touch'), ids = {}, knob = $('#stick i'), base = $('#stick');
-  el.addEventListener('pointerdown', e => { e.preventDefault(); const k = e.target.dataset.k; try { el.setPointerCapture(e.pointerId); } catch (x) {} if (k === 'pause') { pause(); return; } if (k === 'reload' || k === 'util') { act(k); return; } if (k === 'drill') { startDrill(); return; } if (k === 'aim') { keys.aim = !keys.aim; return; } if (k) { keys[k] = true; if (k === 'fire') P.press = .18; } ids[e.pointerId] = { k, x: e.clientX, y: e.clientY, move: !k && e.clientX < innerWidth * .45, ox: e.clientX, oy: e.clientY }; if (ids[e.pointerId].move) { base.style.cssText = `left:${clamp(e.clientX - 62, 6, innerWidth)}px;top:${clamp(e.clientY - 62, 6, innerHeight - 130)}px;bottom:auto`; } });
+  el.addEventListener('pointerdown', e => { e.preventDefault(); const k = e.target.dataset.k; try { el.setPointerCapture(e.pointerId); } catch (x) {} if (k === 'pause') { pause(); return; } if (k === 'reload' || k === 'util') { act(k); return; } if (k === 'drill') { startDrill(); return; } if (k === 'aim') { keys.aim = !keys.aim; aimLit(); return; } if (k) { keys[k] = true; if (k === 'fire') P.press = .18; } ids[e.pointerId] = { k, x: e.clientX, y: e.clientY, move: !k && e.clientX < innerWidth * .45, ox: e.clientX, oy: e.clientY }; if (ids[e.pointerId].move) { base.style.cssText = `left:${clamp(e.clientX - 62, 6, innerWidth)}px;top:${clamp(e.clientY - 62, 6, innerHeight - 130)}px;bottom:auto`; } });
   el.addEventListener('pointermove', e => { const t = ids[e.pointerId]; if (!t) return; if (t.move) { let x = (e.clientX - t.ox) / 46, y = (e.clientY - t.oy) / 46; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } stick.x = x; stick.y = -y; knob.style.transform = `translate(${x * 36}px,${y * 36}px)`; } else if (!t.k || t.k === 'fire') look((e.clientX - t.x) * 2.6, (e.clientY - t.y) * 2.6); t.x = e.clientX; t.y = e.clientY; });
   const up = e => { const t = ids[e.pointerId]; if (!t) return; delete ids[e.pointerId]; if (t.k) keys[t.k] = false; if (t.move) { stick.x = stick.y = 0; knob.style.transform = base.style.cssText = ''; } }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   $('#slots').addEventListener('pointerdown', e => { const d = e.target.closest('[data-s]'); if (d && touch) act(+d.dataset.s); });
@@ -921,7 +1074,7 @@ function rangeTick(dt) {
 // Every fighter has one owner. The owner moves it and applies damage to it; everybody else sees a smoothed copy.
 // The host also owns the bots and the round clock. Two ways to connect: a room on claude.ai, or a direct
 // browser-to-browser link (PeerJS) when the game runs from its own file.
-let net = null; const PID = 'blockshot-duels-v1-', hosted = !!(window.claude && window.claude.use);
+let net = null; const PID = 'blockshot-duels-v2-', hosted = !!(window.claude && window.claude.use);
 const tell = e => { if (net && inMatch()) net.out.push(e); };
 const r2 = v => Math.round(v * 100) / 100, vec = v => [r2(v.x), r2(v.y), r2(v.z)];
 const okVec = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite), toVec = a => new T.Vector3(clamp(a[0], -400, 400), clamp(a[1], -80, 400), clamp(a[2], -400, 400));
@@ -1018,7 +1171,7 @@ function onEvent(n, from, m) {
   const f = byId(m.id); if (!may(f)) return; const w = Object.hasOwn(W, m.w) ? W[m.w] : null;
   if (m.t === 'k') { if (f.alive && w) die(f, byId(m.by) || f, w, !!m.h); }
   else if (m.t === 'f' && w && w.mag && Array.isArray(m.e)) { const e = eye(f), z = muzzle(f, e, aimDir(f.yaw, f.pitch)); f.punch = 1; gunSound(w.id, f.pos); flashAt(z, 14, '#ffd27a'); for (const q of m.e.slice(0, 9)) if (okVec(q)) { const v = toVec(q); tracer(z, v, w.scope ? '#ffffff' : f.team ? '#ffb0a0' : '#fff2a8', w.scope ? .06 : .03, w.scope ? .35 : .08); spark(v, 2, ['#ffffff', '#ffe08a'], 3, .08, .3); } }
-  else if (m.t === 'm') { f.punch = 1; noise(.16, 2400, 500, .3, f.pos); }
+  else if (m.t === 'm') { f.punch = 1; sfx('blade', .5, f.pos); }
   else if (m.t === 'l' && w && (w.proj || w.util) && okVec(m.p) && okVec(m.v)) { f.punch = 1; if (w.proj) gunSound(w.id, f.pos); addShot(f, w, w.proj || w.util, toVec(m.p), toVec(m.v).clampLength(0, 60)); }
 }
 // one row per fighter: id, position, velocity, yaw, pitch, weapon, health, flags, round
@@ -1034,7 +1187,7 @@ function recvState(n, from, a) {
   }
 }
 function remote(f, dt) { // glide towards where the owner says this fighter is
-  if (f.np) { f.age += dt; const t = f.np.clone().addScaledVector(f.nv, Math.min(f.age, .25)); if (t.distanceTo(f.pos) > 4) { spark(eye(f), 8, ['#a04dff', '#3df2e0'], 4, .16, .5, 0); f.pos.copy(t); } else f.pos.lerp(t, 1 - Math.exp(-16 * dt)); if (f.pos.y < 0) f.pos.y = 0; f.vel.copy(f.nv); f.yaw += wrap(f.nyaw - f.yaw) * (1 - Math.exp(-18 * dt)); }
+  if (f.np) { f.age += dt; const t = f.np.clone().addScaledVector(f.nv, Math.min(f.age, .25)); if (t.distanceTo(f.pos) > 4) { spark(eye(f), 8, ['#a04dff', '#ff7ae0'], 4, .16, .5, 0); f.pos.copy(t); } else f.pos.lerp(t, 1 - Math.exp(-16 * dt)); if (f.pos.y < 0) f.pos.y = 0; f.vel.copy(f.nv); f.yaw += wrap(f.nyaw - f.yaw) * (1 - Math.exp(-18 * dt)); }
   f.walk += Math.hypot(f.vel.x, f.vel.z) * dt * 1.15; f.punch = Math.max(0, f.punch - dt * 7);
 }
 function netFlush(dt) {
@@ -1105,7 +1258,7 @@ function frame(now) {
 // browsers stop drawing hidden tabs, so keep an online match ticking there
 setInterval(() => { if (!document.hidden || !net || !running()) return; const now = performance.now(), t = Math.min(1.2, (now - last) / 1000); last = now; const n = Math.ceil(t / .03); for (let i = 0; i < n && running(); i++) step(t / n); }, 200);
 resize(); drawOpts(); describe(S.w0); toMenu(); requestAnimationFrame(frame);
-window.blockshot = { get state() { return state; }, get score() { return score; }, get fighters() { return fighters; }, P, step, S, get net() { return net; }, get drill() { return [drill, drillScore]; } }; // handy in the console
+window.blockshot = { get state() { return state; }, get score() { return score; }, get fighters() { return fighters; }, P, step, S, model, bakeSound, BANK, initAudio, get audio() { return AC; }, get net() { return net; }, get drill() { return [drill, drillScore]; } }; // handy in the console
 }
 
 </script>
