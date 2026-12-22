@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>FPS on your web</title>
-<meta name="claude:search" content="FPS on your web is a 3D first-person shooter for the browser with a walk-around lobby and weapon skin cases bought with coins earned in play. Pick a primary, secondary, melee and utility, then fight 1v1 to 3v3 rounds against bots or friends online on three blocky, colourful arenas, or practise in a shooting range with a timed drill. Slide, jump, aim and shoot with mouse and keyboard or touch. An FPS arena duel game in the style of Roblox shooters.">
+<meta name="claude:search" content="FPS on your web is a 3D first-person shooter for the browser with a walk-around lobby and weapon skin cases opened with tickets won in matches. Pick a primary, secondary, melee and utility, then fight 1v1 to 3v3 rounds against bots or friends online on three blocky, colourful arenas, or practise in a shooting range with a timed drill. Slide, jump, aim and shoot with mouse and keyboard or touch. An FPS arena duel game in the style of Roblox shooters.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
 <style>
@@ -118,6 +118,7 @@ body.range:not(.scoped) :is(#top,#alive,#hp,#big){color:#15131c;text-shadow:0 0 
 body.hub #touch button:not([data-k=jump]):not([data-k=slide]){display:none}
 @media(max-width:640px){#hubbar button{min-height:46px;padding:0 13px;font-size:16px}body.hub #stick{bottom:190px}body.hub #touch [data-k=jump],body.hub #touch [data-k=slide]{bottom:200px!important}#prompt{bottom:300px}#hubtop{font-size:20px}}
 @media(max-height:480px){#hubbar button{min-height:44px;padding:0 12px;font-size:15px}#hubbar{bottom:8px}#prompt{bottom:70px}}
+#tbar{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:8px 0}#tbar i{height:12px;border-radius:6px;background:#dddbe6}#tbar i.on{background:#6cc41a}#tnote{font-size:14px}#redeem{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:14px}#redeem .alt{padding:0 18px}#redeemmsg:not(:empty){margin-top:8px}
 #casesec .coins{font:400 26px/1 var(--head);margin:14px 0 4px}
 .case{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:2px solid #ecebf1}
 .case i{width:44px;height:36px;border-radius:8px;border:5px solid var(--ink)}.case h2{margin:0 0 4px}.case p{font-size:13px;line-height:1.35}.case span{white-space:nowrap;margin-right:6px}
@@ -202,7 +203,7 @@ body.touch #hud{z-index:4}body.touch #feed{top:130px;font-size:13px}
     <div class="seg row" data-set="w2"></div><div class="seg row" data-set="w3"></div>
     <p id="desc"></p>
     <h2 id="skinh"></h2><div class="tiles" id="skins"></div><p id="noskin">You can win skins for this weapon from the skin cases in the lobby.</p></div>
-    <div id="casesec"><p class="coins"></p><div id="cases"></div><h2 id="ownh"></h2><div class="tiles" id="owned"></div></div>
+    <div id="casesec"><p class="coins"></p><div id="tbar"></div><p id="tnote"></p><div id="redeem"><input type="text" id="redeemin" aria-label="Redeem code" placeholder="Redeem code" maxlength="24" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="alt" id="redeemb">Redeem</button></div><p id="redeemmsg" role="status"></p><div id="cases"></div><h2 id="ownh"></h2><div class="tiles" id="owned"></div></div>
     <details id="setd"><summary>Settings</summary>
       <label>Sensitivity<input type="range" id="sens" min="0.2" max="3" step="0.05"><output></output></label>
       <label>View width<input type="range" id="fov" min="70" max="110" step="1"><output></output></label>
@@ -280,7 +281,7 @@ for (const k in W) W[k].id = k;
 const SHORT = { rifle: 'Assault', burst: 'Burst', rocket: 'Rocket', warp: 'Warpstone' };
 
 /* ---------- saved choices ---------- */
-const DEF = { mode: '1', map: 'plaza', skill: 'normal', w0: 'rifle', w1: 'pistol', w2: 'katana', w3: 'grenade', sens: 1, fov: 85, vol: .6, wins: 0, losses: 0, streak: 0, play: 'bots', name: '', best: 0, auto: 'on', touch: 'auto', broker: null, coins: 300, skins: null, eq: null, seen: 0 };
+const DEF = { mode: '1', map: 'plaza', skill: 'normal', w0: 'rifle', w1: 'pistol', w2: 'katana', w3: 'grenade', sens: 1, fov: 85, vol: .6, wins: 0, losses: 0, streak: 0, play: 'bots', name: '', best: 0, auto: 'on', touch: 'auto', broker: null, tickets: 0, tw: 0, cases: null, codes: null, skins: null, eq: null, seen: 0 };
 let S = { ...DEF };
 try { S = { ...DEF, ...JSON.parse(localStorage.getItem('blockshot') || '{}') }; } catch (e) {}
 if (S.w2 === 'hammer') S.w2 = 'maul'; // renamed
@@ -339,7 +340,7 @@ Object.assign(FIN, {
 const fits = (w, k) => Object.hasOwn(FIN, k) && (!FIN[k].w || FIN[k].w === w), anySkin = w => pick(Object.keys(FIN).filter(k => fits(w, k)));
 const plain = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 S.skins = Object.fromEntries(Object.entries(plain(S.skins)).filter(([w, l]) => Object.hasOwn(W, w) && Array.isArray(l)).map(([w, l]) => [w, [...new Set(l)].filter(k => fits(w, k))]));
-S.eq = Object.fromEntries(Object.entries(plain(S.eq)).filter(([w, k]) => (S.skins[w] || []).includes(k))); if (!Number.isFinite(S.coins)) S.coins = 300;
+S.eq = Object.fromEntries(Object.entries(plain(S.eq)).filter(([w, k]) => (S.skins[w] || []).includes(k))); const count = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0; S.tickets = count(S.tickets); S.tw = count(S.tw) % 5; { const q = plain(S.cases); S.cases = { skin: count(q.skin), special: count(q.special) }; } S.codes = Array.isArray(S.codes) ? S.codes : [];
 const finMat = {};
 function skinMat(k) {
   if (finMat[k]) return finMat[k]; const f = FIN[k], c = document.createElement('canvas'); c.width = c.height = 128; f.d(c.getContext('2d')); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; f.img = c.toDataURL();
@@ -347,11 +348,13 @@ function skinMat(k) {
 }
 const itemName = (w, k) => `${FIN[k].n} ${SHORT[w] && w !== 'warp' ? { rifle: 'assault rifle', burst: 'burst rifle', rocket: 'rocket launcher' }[w] : W[w].n.toLowerCase()}`;
 const CASES = {
-  street: { n: 'Street case', price: 100, c: '#4db4ff', odds: { common: 70, rare: 24, epic: 5, legendary: 1 } },
-  neon: { n: 'Neon case', price: 250, c: '#c14dff', odds: { common: 35, rare: 42, epic: 18, legendary: 5 } },
-  crown: { n: 'Crown case', price: 600, c: '#ffb81c', odds: { common: 0, rare: 45, epic: 40, legendary: 15 } },
-  special: { n: 'Special case', price: 200, c: '#ff4fa0', special: 1, odds: { epic: 50, legendary: 50 } }
+  skin: { n: 'Skin case', c: '#c14dff', odds: { common: 20, rare: 40, epic: 28, legendary: 12 } },
+  special: { n: 'Special case', c: '#ff4fa0', special: 1, odds: { epic: 50, legendary: 50 } }
 };
+const NEED = 10, WINS = 5, CODE = 'fr33admin'; // tickets for a case, match wins for a ticket, and the redeem code
+const pool = c => Object.keys(W).flatMap(w => Object.keys(FIN).filter(k => fits(w, k) && !!FIN[k].w === !!c.special).map(k => [w, k]));
+const missing = c => pool(c).filter(([w, k]) => !(S.skins[w] || []).includes(k));
+function rollNew(c) { for (let i = 0; i < 40; i++) { const q = rollItem(c); if (!(S.skins[q[0]] || []).includes(q[1])) return q; } return pick(missing(c)); } // never a skin you already have
 function rollItem(c) { let n = Math.random() * 100, r = 'common'; for (const k in c.odds) { r = k; if ((n -= c.odds[k]) < 0) break; } const k = pick(Object.keys(FIN).filter(k => FIN[k].r === r && !!FIN[k].w === !!c.special)); return [FIN[k].w || pick(Object.keys(W)), k]; }
 const ALL_SKINS = Object.keys(W).reduce((n, w) => n + Object.keys(FIN).filter(k => fits(w, k)).length, 0);
 
@@ -627,7 +630,7 @@ MAPS.hub = { n: 'Lobby', wh: 10, sky: ['#7a7f92', '#c9d4e6'], fog: ['#4a4a58', 5
     D(15, HZ - 4, 20.6, HZ + 4, .03, '#e9eaee'); for (const z of [-4, 3.8]) L(14.6, HZ + z, 20.6, HZ + z + .2, .05, '#ff4048');
     // skin cases on the left
     D(-22, HZ - 7, -21.7, HZ + 7, 6.6, '#241c3c'); sign('Skin cases', 9, 2, -21.6, 5.5, HZ, PI / 2, { fg: '#fff', halo: '#b13dff' }); D(-21, HZ - 6.6, -14.6, HZ + 6.6, .03, '#3a3158'); L(-14.8, HZ - 6.6, -14.6, HZ + 6.6, .05, pu);
-    Object.values(CASES).forEach((c, i) => { const z = HZ + (i - 1.5) * 3.25, x = -18.6; B(x - 1.1, z - 1.3, x + 1.1, z + 1.3, .8, dk); L(x - 1.14, z - 1.34, x + 1.14, z + 1.34, .08, c.c, .62); B(x - .7, z - .95, x + .7, z + .95, .95, c.c, .8); for (const o of [-.6, .4]) D(x - .74, z + o, x + .74, z + o + .2, 1, '#22222a', .8); L(x + .7, z - .14, x + .78, z + .14, .3, '#ffffff', 1.2); sign(c.n, 2.6, .6, x + 1.13, .32, z, PI / 2, { fg: '#fff' }); });
+    Object.values(CASES).forEach((c, i) => { const z = HZ + (i - .5) * 5.4, x = -18.6; B(x - 1.1, z - 1.3, x + 1.1, z + 1.3, .8, dk); L(x - 1.14, z - 1.34, x + 1.14, z + 1.34, .08, c.c, .62); B(x - .7, z - .95, x + .7, z + .95, .95, c.c, .8); for (const o of [-.6, .4]) D(x - .74, z + o, x + .74, z + o + .2, 1, '#22222a', .8); L(x + .7, z - .14, x + .78, z + .14, .3, '#ffffff', 1.2); sign(c.n, 2.6, .6, x + 1.13, .32, z, PI / 2, { fg: '#fff' }); });
     // back wall: your record, palms, seats
     const rec = [['Your record', `${S.wins} wins, ${S.losses} losses`, `Win streak: ${S.streak}`], ['Target rush', `Best: ${S.best} points`, 'Walk into the range']]; rec.forEach((t, i) => { const x = i ? 11 : -11; D(x - 4, 33.6, x + 4, 34, 4.6, dk, 2.6); sign(t, 7.4, 4, x, 4.9, 33.55, PI, { bg: '#0b1c38', edge: bl, fg: '#dff1ff' }); });
     B(-4.6, 32, -3.4, 34, 7, lt); B(3.4, 32, 4.6, 34, 7, lt); B(-4.6, 32, 4.6, 34, 1.6, lt, 7); D(-3.4, 33.6, 3.4, 33.9, 7, '#3a2c66'); sign('WBG', 6.4, 1.4, 0, 7.8, 31.95, PI, { fg: '#ffe14a', halo: '#c78a00' });
@@ -1149,13 +1152,13 @@ function flow(dt) {
   else if (state === 'over' && phase <= 0 && boss) { if (Math.max(...score) >= WIN) endMatch(); else nextRound(); }
 }
 function endMatch() {
-  state = 'end'; if (net && net.host) { sendRound(); const e = net.out; net.out = []; net.send({ e }); } const won = score[P.team] > score[1 - P.team]; if (won) { S.wins++; S.streak++; } else { S.losses++; S.streak = 0; } const pay = (won ? 60 : 25) + P.kills * 5; S.coins += pay; save(); unlock(); big(''); $('#hud').hidden = $('#touch').hidden = true;
-  const e = $('#end'); e.hidden = false; e.className = won ? '' : 'lost'; e.querySelector('h1').textContent = won ? 'Victory' : 'Defeat'; e.querySelector('p').textContent = won && S.streak > 1 ? `${S.streak} wins in a row` : '';
+  state = 'end'; if (net && net.host) { sendRound(); const e = net.out; net.out = []; net.send({ e }); } const won = score[P.team] > score[1 - P.team]; if (won) { S.wins++; S.streak++; } else { S.losses++; S.streak = 0; } let got = 0; if (won && ++S.tw >= WINS) { S.tw = 0; S.tickets++; got = 1; } save(); unlock(); big(''); $('#hud').hidden = $('#touch').hidden = true;
+  const e = $('#end'); e.hidden = false; e.className = won ? '' : 'lost'; e.querySelector('h1').textContent = won ? 'Victory' : 'Defeat'; e.querySelector('p').textContent = got ? `You earned a skin ticket. You have ${S.tickets}` : won ? `${S.tw} of ${WINS} wins towards your next skin ticket` + (S.streak > 1 ? `. ${S.streak} wins in a row` : '') : '';
   $('#again').hidden = !!net && !net.host; $('#menu').textContent = net ? 'Back to game room' : 'Back to lobby';
-  e.querySelector('ul').innerHTML = [[tally(), 'Rounds'], [P.kills, 'Eliminations'], [stats.dmg, 'Damage'], [stats.heads, 'Headshots'], ['+' + pay, 'Coins'], [(stats.shots ? Math.round(stats.hits / stats.shots * 100) : 0) + '%', 'Accuracy']].map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('');
+  e.querySelector('ul').innerHTML = [[tally(), 'Rounds'], [P.kills, 'Eliminations'], [stats.dmg, 'Damage'], [stats.heads, 'Headshots'], [(stats.shots ? Math.round(stats.hits / stats.shots * 100) : 0) + '%', 'Accuracy']].map(([a, b]) => `<li><b>${a}</b>${b}</li>`).join('');
 }
 const PANES = { bots: 'Play bots', online: 'Play online', load: 'Weapons', cases: 'Skin cases', settings: 'Settings' };
-function panel(p) { $('#title').textContent = p ? (net ? 'Match menu' : 'Paused') : PANES[pane]; $('#lh').textContent = p && !range ? 'Loadout for next round' : 'Loadout'; $('#quit').textContent = range ? 'Leave range' : 'Leave match'; $('#record').textContent = p ? (range ? 'Weapon changes apply straight away' : `Round ${round}, ${tally()}` + (net ? '. The match is still running' : '')) : pane === 'bots' && S.wins + S.losses ? `${S.wins} wins, ${S.losses} losses` : pane === 'cases' ? 'Win matches, eliminate enemies and play target rush to earn coins. Cases never cost real money.' : ''; sync(); if (!p && pane === 'cases') drawCases(); if (p || pane !== 'cases' && pane !== 'settings') drawSkins(); $('#setd').open = !p && pane === 'settings'; $('#scroll').scrollTop = 0; }
+function panel(p) { $('#title').textContent = p ? (net ? 'Match menu' : 'Paused') : PANES[pane]; $('#lh').textContent = p && !range ? 'Loadout for next round' : 'Loadout'; $('#quit').textContent = range ? 'Leave range' : 'Leave match'; $('#record').textContent = p ? (range ? 'Weapon changes apply straight away' : `Round ${round}, ${tally()}` + (net ? '. The match is still running' : '')) : pane === 'bots' && S.wins + S.losses ? `${S.wins} wins, ${S.losses} losses` : pane === 'cases' ? 'Open cases with skin tickets or a code. You never get the same skin twice, so the chances change as you collect.' : ''; sync(); if (!p && pane === 'cases') drawCases(); if (p || pane !== 'cases' && pane !== 'settings') drawSkins(); $('#setd').open = !p && pane === 'settings'; $('#scroll').scrollTop = 0; }
 let hero; // your fighter on the menu screen
 function showcase() { clearAll(); hero = fighter(0, 0, 'You', loadout()); hero.b.g.children.at(-1).visible = false; fighters = [hero]; hero.pos.set(curMap === 'hub' ? 0 : -MW + 6, 0, curMap === 'hub' ? HZ : 0); if (pane === 'load' || pane === 'cases') equip(hero, W[curW].slot); hero.ground = true; }
 function menuView(t) {
@@ -1247,7 +1250,7 @@ function rangeTick(dt) {
     if (f.hp < 100 && !f.rush && (f.calm += dt) > 2.5) { f.hp = 100; f.calm = 0; f.drawTag(); }
     const [, z, amp, sp] = f.dummy; f.n += dt; f.vel.set(0, 0, amp ? Math.cos(f.n * sp) * amp * sp : 0); if (amp) f.pos.z = clamp(z + Math.sin(f.n * sp) * amp, -12.5, 12.5); f.walk += Math.abs(f.vel.z) * dt * 1.15; pose(f);
   }
-  if (drill > 0 && (drill -= dt) <= 0) { drill = 0; const best = drillScore > S.best; if (best) S.best = drillScore; S.coins += drillScore; save(); big(`${drillScore} points`, `${best ? 'New best' : `Best: ${S.best}`}. You earned ${drillScore} coins`); setTimeout(() => range && big(''), 3500); for (const f of fighters) if (f.dummy) setDummy(f, !f.rush); [523, 659, 784].forEach((q, i) => tone(q, q, .2, .25, 'triangle', null, i * .1)); }
+  if (drill > 0 && (drill -= dt) <= 0) { drill = 0; const best = drillScore > S.best; if (best) { S.best = drillScore; save(); } big(`${drillScore} points`, best ? 'New best' : `Best: ${S.best}`); setTimeout(() => range && big(''), 3500); for (const f of fighters) if (f.dummy) setDummy(f, !f.rush); [523, 659, 784].forEach((q, i) => tone(q, q, .2, .25, 'triangle', null, i * .1)); }
   if ((rangeT -= dt) <= 0) { rangeT = .1; $('#time').textContent = drill > 0 ? Math.ceil(drill) : 'Range'; $('#alive').textContent = drill > 0 ? `${drillScore} points` : `${stats.hits} of ${stats.shots} shots hit, ${stats.heads} headshots` + (touch ? '' : '. Press G for target rush') + (S.best ? `. Best: ${S.best}` : ''); }
 }
 
@@ -1432,7 +1435,7 @@ function toHub() {
   prompt0 = null; drawHub(); setTouch(touch); last = performance.now(); document.activeElement && document.activeElement.blur();
   if (!S.seen) { S.seen = 1; save(); hubMsg(touch ? 'Left thumb walks, right thumb looks around' : 'WASD to walk, drag the mouse to look around'); }
 }
-const drawHub = () => { for (const e of $$('.coins')) e.textContent = `${S.coins} coins`; $('#hub [data-hub=online]').textContent = net ? `Online game ${net.code}` : 'Play online with friends'; };
+const drawHub = () => { for (const e of $$('.coins')) e.textContent = `${S.tickets} skin ticket${S.tickets === 1 ? '' : 's'}`; $('#hub [data-hub=online]').textContent = net ? `Online game ${net.code}` : 'Play online with friends'; };
 function hubMsg(t) { if ($('#hubmsg').textContent === t && msgT > 0) return; $('#hubmsg').textContent = t; $('#hubmsg').hidden = false; msgT = 4; }
 function npcThink(f, dt) { const n = f.npc, dx = n.x - f.pos.x, dz = n.z - f.pos.z, l = Math.hypot(dx, dz); f.wantJump = f.wantSlide = false; f.wish.set(0, 0, 0); if ((n.t -= dt) > 0) return; if (l < .6 || n.t < -9) { n.t = rnd(1.5, 5); if (Math.random() < .3) { n.x = rnd(-2, 2); n.z = rnd(-28, 4); } else { const a = rnd(0, 7), r = rnd(3, 10.5); n.x = Math.cos(a) * r; n.z = HZ + Math.sin(a) * r; } if (Math.abs(n.x) > 11) n.x = 0; return; } f.wish.set(dx / l * .38, 0, dz / l * .38); f.yaw += wrap(Math.atan2(-dx, -dz) - f.yaw) * (1 - Math.exp(-6 * dt)); }
 function doorways() { // walking into a translucent wall takes you through it
@@ -1471,23 +1474,31 @@ function wear() { // put the current choices on whoever is on screen
   const s = W[curW].slot; if (state === 'menu') { hero.load = loadout(); arm(hero); equip(hero, s); } else if (range) { P.load = loadout(); arm(P); if (s) equip(P, s); }
 }
 $('#skins').addEventListener('click', e => { const b = e.target.closest('[data-fin]'); if (!b) return; if (b.dataset.fin) S.eq[curW] = b.dataset.fin; else delete S.eq[curW]; save(); drawSkins(); wear(); sfx('rack', .3); });
+const canOpen = id => missing(CASES[id]).length > 0 && (S.cases[id] > 0 || S.tickets >= NEED);
+const caseCost = id => S.cases[id] > 0 ? `free, you have ${S.cases[id]}` : `${NEED} tickets`;
 function drawCases() {
-  $('#cases').innerHTML = Object.entries(CASES).map(([id, c]) => `<div class="case"><i style="background:${c.c}"></i><div><h2>${c.n}</h2><p>${Object.entries(c.odds).filter(o => o[1]).map(([r, n]) => `<span style="color:${RAR[r][1]}">${RAR[r][0]} ${n}%</span>`).join(' ')}</p></div><button data-case="${id}" ${S.coins < c.price ? 'disabled' : ''}>${c.price} coins</button></div>`).join('');
+  const left = WINS - S.tw; $('#tnote').textContent = `Win ${left} more match${left === 1 ? '' : 'es'} for your next ticket. ${NEED} tickets open a case.`; $('#tbar').innerHTML = Array.from({ length: WINS }, (_, i) => `<i class="${i < S.tw ? 'on' : ''}"></i>`).join('');
+  $('#cases').innerHTML = Object.entries(CASES).map(([id, c]) => `<div class="case"><i style="background:${c.c}"></i><div><h2>${c.n}</h2><p>${Object.entries(c.odds).map(([r, n]) => `<span style="color:${RAR[r][1]}">${RAR[r][0]} ${n}%</span>`).join(' ')}</p></div><button data-case="${id}" ${canOpen(id) ? '' : 'disabled'}>${!missing(c).length ? 'All found' : S.cases[id] > 0 ? `Open (${S.cases[id]})` : `${NEED} tickets`}</button></div>`).join('');
   const all = Object.entries(S.skins).flatMap(([w, l]) => l.map(k => [w, k])); $('#ownh').textContent = `Your skins (${all.length} of ${ALL_SKINS})`; $('#owned').innerHTML = all.map(([w, k]) => `<button data-own="${w}:${k}" aria-pressed="${S.eq[w] === k}"><img alt="" src="${thumb(w, k)}">${itemName(w, k)}</button>`).join('') || '<p>None yet. Open a case to get your first one.</p>'; drawHub();
 }
 $('#casesec').addEventListener('click', e => { const c = e.target.closest('[data-case]'), o = e.target.closest('[data-own]'); if (c) openCase(c.dataset.case); if (o) { useItem(...o.dataset.own.split(':')); sfx('rack', .3); } });
 function useItem(w, k) { S.eq[w] = k; S['w' + W[w].slot] = w; save(); drawOpts(); describe(w); if (state === 'menu') wear(); drawCases(); }
+function redeem() {
+  const v = $('#redeemin').value.trim().toLowerCase(), say = t => { $('#redeemmsg').textContent = t; }; if (!v) { say('Type a code first.'); return; } if (v !== CODE) { say('That code does not work. Check the spelling.'); return; } if (S.codes.includes(v)) { say('You have already used this code.'); return; }
+  S.codes.push(v); for (const id in CASES) S.cases[id]++; save(); $('#redeemin').value = ''; say('Code redeemed. You got 1 Skin case and 1 Special case.'); drawCases(); [523, 784, 1046].forEach((q, i) => tone(q, q, .2, .25, 'triangle', null, i * .1));
+}
+$('#redeemb').addEventListener('click', () => { initAudio(); redeem(); }); $('#redeemin').addEventListener('keydown', e => { if (e.key === 'Enter') redeem(); });
 let won = null, reelT = 0;
 function openCase(id) {
-  const c = CASES[id]; if (S.coins < c.price || reelT) return; initAudio(); const it = rollItem(c), dup = owns(...it), back = dup ? Math.round(c.price * .4) : 0; S.coins += back - c.price; if (!dup) (S.skins[it[0]] = S.skins[it[0]] || []).push(it[1]); save(); won = { it, dup, back, id }; // saved first, so closing the page never loses it
-  const pool = Array.from({ length: 11 }, () => rollItem(c)), at = 34, cells = Array.from({ length: 40 }, (_, i) => i === at ? it : pool[i % 11]); const strip = $('#strip'); strip.innerHTML = cells.map(([w, k]) => `<div style="border-color:${RAR[FIN[k].r][1]}"><img alt="" src="${thumb(w, k)}">${FIN[k].n}</div>`).join('');
+  const c = CASES[id]; if (reelT || !canOpen(id)) return; initAudio(); const it = rollNew(c); if (S.cases[id] > 0) S.cases[id]--; else S.tickets -= NEED; (S.skins[it[0]] = S.skins[it[0]] || []).push(it[1]); save(); won = { it, id }; // saved first, so closing the page never loses it
+  const fill = Array.from({ length: 11 }, () => rollItem(c)), at = 34, cells = Array.from({ length: 40 }, (_, i) => i === at ? it : fill[i % 11]); const strip = $('#strip'); strip.innerHTML = cells.map(([w, k]) => `<div style="border-color:${RAR[FIN[k].r][1]}"><img alt="" src="${thumb(w, k)}">${FIN[k].n}</div>`).join('');
   $('#caseui').hidden = false; $('#reel').hidden = false; $('#won').hidden = true; $('#caseui h1').textContent = c.n; strip.style.transition = 'none'; strip.style.transform = 'translateX(0)'; const cw = strip.children[1].offsetLeft - strip.children[0].offsetLeft, to = strip.children[at].offsetLeft + cw / 2 - $('#reel').offsetWidth / 2 + rnd(-.3, .3) * cw; void strip.offsetWidth;
   if (calm) { reveal(); return; } strip.style.transition = 'transform 4.4s cubic-bezier(.08,.72,.12,1)'; strip.style.transform = `translateX(${-to}px)`; let n = 0; const t0 = performance.now();
   reelT = setInterval(() => { const x = new DOMMatrix(getComputedStyle(strip).transform).e, k = Math.floor((-x + $('#reel').offsetWidth / 2) / cw); if (k !== n) { n = k; sfx('dry', .35); } if (performance.now() - t0 > 4700) reveal(); }, 30);
 }
 function reveal() {
-  clearInterval(reelT); reelT = 0; const { it: [w, k], dup, back, id } = won, r = RAR[FIN[k].r]; $('#reel').hidden = true; $('#won').hidden = false; $('#wonimg').src = thumb(w, k); $('#wonimg').style.borderColor = r[1]; const n = itemName(w, k); $('#caseui h1').textContent = n[0].toUpperCase() + n.slice(1); $('#wonr').textContent = dup ? `${r[0]}. You already have it, so you got ${back} coins back` : `${r[0]} skin`;
-  const a = $('#more'); a.textContent = `Open another (${CASES[id].price} coins)`; a.disabled = S.coins < CASES[id].price; drawCases(); const hi = ['common', 'rare', 'epic', 'legendary'].indexOf(FIN[k].r); [523, 659, 784, 1046, 1318].slice(0, 2 + hi).forEach((q, i) => tone(q, q, .25, .25, 'triangle', null, i * .09));
+  clearInterval(reelT); reelT = 0; const { it: [w, k], id } = won, r = RAR[FIN[k].r]; $('#reel').hidden = true; $('#won').hidden = false; $('#wonimg').src = thumb(w, k); $('#wonimg').style.borderColor = r[1]; const n = itemName(w, k); $('#caseui h1').textContent = n[0].toUpperCase() + n.slice(1); $('#wonr').textContent = `${r[0]} skin`;
+  const a = $('#more'); a.textContent = `Open another (${caseCost(id)})`; a.hidden = !canOpen(id); drawCases(); const hi = ['common', 'rare', 'epic', 'legendary'].indexOf(FIN[k].r); [523, 659, 784, 1046, 1318].slice(0, 2 + hi).forEach((q, i) => tone(q, q, .25, .25, 'triangle', null, i * .09));
 }
 $('#reel').addEventListener('click', () => reelT && reveal()); $('#use').addEventListener('click', () => { useItem(...won.it); $('#caseui').hidden = true; }); $('#more').addEventListener('click', () => openCase(won.id)); $('#done').addEventListener('click', () => { $('#caseui').hidden = true; });
 
