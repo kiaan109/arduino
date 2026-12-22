@@ -329,6 +329,133 @@ Object.assign(FIN, {
       ringBand(e, -.02, .2, .046, .012, 0, 0, 0, .009), ...[0, 1, 2, 3].map(i => { const g = new T.ConeGeometry(.01, .034, 4); g.translate(0, .024, 0); g.rotateZ(i * PI / 2); g.translate(0, .2, .02); return [g, e]; }), Pf(t, .02, [[.0, .155], [-.04, .155], [-.07, .05], [-.02, .05]], 0, null, .004)];
   } }
 });
+// ---- helpers for the models below: any shape, placed and turned
+const at3 = (g, c, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { g.rotateZ(rz); g.rotateX(rx); g.rotateY(ry); g.translate(x, y, z); return [g, c]; };
+const cap3 = (c, f, y, r, l, x = 0, tilt = 0) => at3(new T.CapsuleGeometry(r, l, 3, 10), c, x, y, -f, tilt - PI / 2); // rounded tube along the barrel
+const tube3 = (c, pts, r, seg = 24, rad = 7) => [new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), seg, r, rad), c];
+const box3 = (c, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => at3(new T.BoxGeometry(w, h, d), c, x, y, z, rx, ry, rz);
+const ball3 = (c, x, y, z, r, sx = 1, sy = 1, sz = 1, d = 2) => { const g = new T.IcosahedronGeometry(r, d); g.scale(sx, sy, sz); return at3(g, c, x, y, z); };
+const cyl3 = (c, x, y, z, r, h, r2 = r, seg = 12, rx = 0, rz = 0) => at3(new T.CylinderGeometry(r, r2, h, seg), c, x, y, z, rx, 0, rz);
+const plate3 = (c, pts, h, b = 0) => { const g = new T.ExtrudeGeometry(new T.Shape(pts.map(p => new T.Vector2(...p))), { depth: h - 2 * b, bevelEnabled: b > 0, bevelSize: b, bevelOffset: -b, bevelThickness: b, bevelSegments: 1, curveSegments: 1 }); g.translate(0, 0, b); return [g, c]; }; // drawn on x/y, thick towards +z
+const lay = (parts, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => parts.map(([g, c]) => at3(g, c, x, y, z, rx, ry, rz)); // move a group
+const line2 = (c, f1, y1, f2, y2, t, w, x) => mk.B(c, (f1 + f2) / 2, (y1 + y2) / 2, Math.hypot(f2 - f1, y2 - y1) + t * .8, t, w, x, Math.atan2(y2 - y1, f2 - f1));
+const GLYPH = { R: [0, 0, 0, 1, 0, 1, .75, 1, .75, 1, .75, .5, .75, .5, 0, .5, .3, .5, .8, 0], I: [.4, 0, .4, 1], V: [0, 1, .4, 0, .4, 0, .8, 1], A: [0, 0, .4, 1, .4, 1, .8, 0, .15, .35, .65, .35], L: [0, 1, 0, 0, 0, 0, .7, 0], S: [.75, 1, 0, 1, 0, 1, 0, .5, 0, .5, .75, .5, .75, .5, .75, 0, .75, 0, 0, 0], 1: [.1, .75, .4, 1, .4, 1, .4, 0, .1, 0, .7, 0] };
+function letters(txt, c, f, y, h, x, t) { // raised letters on both sides, readable from each
+  const out = [], w = h * .62, step = w * 1.18, len = (txt.length - 1) * step + w * .8; for (const s of [-1, 1]) [...txt].forEach((ch, i) => { const g = GLYPH[ch], u = v => f - s * (len / 2 - i * step - v * w); for (let k = 0; k < g.length; k += 4) out.push(line2(c, u(g[k]), y + (g[k + 1] - .5) * h, u(g[k + 2]), y + (g[k + 3] - .5) * h, t, .006, x * s)); }); return out;
+}
+const swirl = (c, x, y, r, t, s = 1) => { const p = []; for (let i = 0; i <= 14; i++) { const a = i / 14 * 4.6, q = r * (.3 + .7 * i / 14); p.push([x + s * Math.cos(a) * q, y + Math.sin(a) * q, 0]); } p.push([x + s * r * .1, y - r * 1.75, 0]); return tube3(c, p, t, 26, 5); };
+Object.assign(FIN, {
+  hyper: { n: 'Hyper', r: 'epic', c: '#6a35c9', w: 'shotgun', sight: .125, parts() {
+    const k = '#1b1a20', k2 = '#2a2831', p = '#43208a', q = '#5a2fb0', d = '#2d1560', a = '#f0879f', b = '#f4b6ef';
+    return [mk.C(k, .57, .07, .03, .66), mk.C(k2, .885, .07, .034, .05), mk.C('#060608', .912, .07, .02, .004), mk.C(k, .5, .0, .032, .42), mk.C('#060608', .712, .0, .02, .004), mk.P(k, .02, [[.8, .09], [.76, .145], [.735, .145], [.72, .09]]), mk.B(k, .68, .035, .04, .1, .05),
+      mk.P(p, .106, [[.62, -.055], [.63, .0], [.58, .035], [.27, .035], [.24, -.0], [.24, -.07], [.3, -.09], [.55, -.09]], 0, null, .014), mk.P(d, .112, [[.56, -.02], [.3, -.02], [.3, -.06], [.52, -.06]], 0, null, .004), mk.B(k, .235, .01, .03, .15, .112),
+      mk.P(q, .1, [[.36, .04], [.34, .1], [.2, .115], [-.12, .11], [-.2, .06], [-.2, -.05], [-.15, -.08], [.2, -.08], [.24, .04]], 0, null, .014), mk.B(k, .1, .115, .22, .018, .05), mk.B(k2, -.01, .06, .13, .05, .106), mk.P(d, .106, [[.22, -.02], [-.1, -.02], [-.14, -.065], [.2, -.065]], 0, null, .003),
+      mk.P(a, .108, [[.345, .09], [.25, .1], [.225, .045], [.355, .045]], 0, null, .002), ...[.215, .17].map(f => mk.P(b, .108, [[f, .1], [f - .03, .1], [f - .055, .045], [f - .025, .045]], 0, null, .002)), ...[[a, -.06], [b, -.105], [a, -.15]].map(([c, f]) => mk.P(c, .108, [[f + .02, .02], [f - .012, .02], [f - .03, -.03], [f + .005, -.03]], 0, null, .002)),
+      mk.X('#f06aa8', .075, .075, .026, .12, -.075), mk.X(b, .075, .075, .028, .02, -.135), mk.P(k, .07, [[.17, -.07], [.04, -.07], [.03, -.27], [.17, -.25]], 0, null, .008), mk.P(k2, .076, [[.14, -.1], [.07, -.1], [.065, -.23], [.14, -.215]], 0, null, .002),
+      mk.P(k, .062, [[-.1, -.05], [-.2, -.04], [-.25, -.24], [-.15, -.26]], 0, null, .01), mk.P(k, .072, [[-.14, .06], [-.3, .06], [-.47, .02], [-.53, -.18], [-.42, -.28], [-.14, -.25], [-.17, -.21], [-.36, -.17], [-.26, -.03], [-.17, -.03]], 0, null, .01),
+      mk.P(k2, .06, [[-.24, -.0], [-.34, -.0], [-.44, -.17], [-.35, -.2]]), mk.P(b, .086, [[-.34, .085], [-.5, .045], [-.585, -.18], [-.44, -.325], [-.36, -.3], [-.42, -.27], [-.53, -.17], [-.46, .015], [-.34, .045]], 0, null, .01), mk.B(b, -.17, -.225, .1, .022, .078, 0, .1)];
+  } },
+  shotkey: { n: 'ShotKey', r: 'legendary', c: '#ffd93b', w: 'shotgun', sight: .235, parts() {
+    const a = '#ffdc38', b = '#f2c02a', d = '#d79f1f', h = '#1c1503';
+    return [mk.C(a, .66, .07, .05, .56, 0, .05, 8), mk.C(b, .93, .07, .062, .07, 0, .056, 8), mk.C(h, .967, .07, .03, .004, 0, .03, 8), mk.C(b, .4, .07, .058, .05, 0, .058, 8),
+      mk.P(b, .062, [[.94, .05], [.94, -.23], [.84, -.23], [.84, -.11], [.815, -.08], [.785, -.11], [.785, -.18], [.72, -.18], [.72, -.11], [.695, -.08], [.665, -.11], [.665, -.22], [.58, -.22], [.58, .05]], 0, null, .008), mk.P(a, .09, [[.58, .08], [.58, -.05], [.2, -.075], [.05, -.06], [.05, .06], [.18, .09]], 0, null, .014),
+      ...[.44, .32, .2].flatMap(f => [mk.V(a, f, .1, .047, .21, 0, .047, 12), mk.V(b, f, .195, .052, .03, 0, .052, 12), mk.V(d, f, .208, .034, .012, 0, .034, 12), mk.V(b, f, -.0, .054, .04, 0, .054, 12), ...letters('1', h, f, .115, .075, .046, .015)]), mk.C(a, .1, .075, .03, .12, 0, .04, 8),
+      mk.P(b, .078, [[.1, .08], [.0, .105], [-.15, .1], [-.22, .04], [-.31, -.12], [-.46, -.4], [-.41, -.46], [-.3, -.43], [-.14, -.14], [-.02, -.07], [.1, -.05]], 0, [[[-.03, .065], [-.12, .065], [-.165, .015], [-.11, -.03], [-.02, -.01]], [[-.2, -.055], [-.24, -.045], [-.385, -.335], [-.335, -.36]], [[-.375, -.375], [-.395, -.41], [-.36, -.42], [-.345, -.395]]], .008),
+      mk.P(a, .066, [[.08, -.06], [-.04, -.09], [-.14, -.17], [-.27, -.4], [-.2, -.4], [-.04, -.27], [.0, -.18], [.07, -.14]], 0, [[[.03, -.09], [-.03, -.105], [-.04, -.14], [.0, -.155], [.04, -.12]], [[-.07, -.17], [-.11, -.18], [-.2, -.33], [-.09, -.24]]], .008), mk.B(b, -.1, .11, .05, .02, .04)];
+  } },
+  balloon: { n: 'Balloon', r: 'epic', c: '#4fce46', w: 'shotgun', sight: .175, parts() {
+    const g = '#4fce46', g2 = '#3db637', y = '#f4e23c', b = '#2b62e0', b2 = '#1f4cb8', knot = (c, f, yy, x, dir) => at3(new T.ConeGeometry(.024, .04, 8), c, x, yy, -f, ...dir);
+    return [cap3(g, .38, .085, .044, .5), mk.S(y, .66, .085, .052, 1, 2), at3(new T.ConeGeometry(.03, .06, 8), y, 0, .15, -.66), cap3(g, .79, .085, .058, .1),
+      cap3(g2, .2, -.015, .05, .16), cap3(y, .4, -.02, .066, .2), cap3(g, .61, -.02, .068, .12), mk.C(g2, .735, -.02, .034, .05, 0, .016, 10), mk.C('#1d5c1b', .762, -.02, .02, .004),
+      mk.S(g, .09, .035, .088, 1.1, 2), mk.S(g2, -.02, .02, .08, 1, 2), cap3(g, .05, -.1, .048, .13), mk.S(g2, .14, -.1, .024, 1, 1), cap3(g, -.1, -.2, .046, .13, 0, 1.32), at3(new T.ConeGeometry(.034, .05, 9), g2, 0, -.33, .135),
+      tube3(y, [[0, .05, .02], [0, .06, .16], [0, .01, .31], [0, -.12, .385], [0, -.24, .35], [0, -.27, .24], [0, -.22, .16]], .042, 34, 10),
+      ...[-1, 1].flatMap(s => [mk.B(y, .1, .05, .06, .1, .03, s * .085), ...[.085, .035, -.015, -.065].flatMap((f, i) => [cap3(i % 2 ? b2 : b, f, .035, .027, .1, s * .108, PI / 2), knot(b, f, .135, s * .108, [PI]), knot(b2, f, -.065, s * .108, [0])])])];
+  } },
+  keyzi: { n: 'Keyzi', r: 'legendary', c: '#f0c02c', w: 'uzi', sight: .165, parts() {
+    const a = '#f2c22e', b = '#dda820', d = '#b98514', h = '#1c1503';
+    return [mk.C(a, .42, .055, .017, .2, 0, .017, 8), mk.C(b, .52, .055, .024, .03, 0, .024, 8), mk.C(h, .536, .055, .011, .003), mk.P(a, .022, [[.52, .05], [.52, -.045], [.49, -.045], [.49, -.005], [.475, -.005], [.475, -.03], [.45, -.03], [.45, -.005], [.435, -.005], [.435, -.04], [.41, -.04], [.41, .05]], 0, null, .003),
+      mk.C(b, .32, .055, .03, .05, 0, .05, 8), mk.C(a, .27, .055, .052, .06, 0, .058, 8), mk.P(a, .02, [[.28, .1], [.26, .15], [.22, .15], [.2, .1]], 0, null, .004),
+      mk.P(a, .092, [[.27, .0], [.27, .1], [.22, .115], [-.02, .115], [-.05, .0], [.02, -.09], [.15, -.08]], 0, [[[.21, .08], [.09, .08], [.045, .03], [.075, -.035], [.15, -.03], [.215, .025]]], .01), mk.P(b, .084, [[-.02, .11], [-.2, .11], [-.275, .045], [-.2, -.055], [-.06, -.1], [.03, -.085], [-.045, .0]], 0, [[[-.085, .07], [-.18, .07], [-.215, .04], [-.17, -.015], [-.08, -.03]]], .01),
+      mk.P(d, .098, [[.225, .092], [.085, .092], [.028, .03], [.065, -.05], [.155, -.045], [.23, .02]], 0, [[[.215, .084], [.09, .084], [.04, .03], [.072, -.04], [.15, -.035], [.22, .024]]], .002),
+      mk.P(a, .044, [[-.05, .11], [-.08, .17], [-.2, .17], [-.24, .09], [-.2, .09]], 0, [[[-.09, .115], [-.105, .15], [-.185, .15], [-.2, .115]]], .005), mk.P(a, .076, [[.07, -.07], [-.08, -.08], [-.075, -.16], [-.125, -.23], [-.115, -.26], [.03, -.285], [.05, -.25], [.035, -.18]], 0, [[[-.015, -.11], [-.05, -.11], [-.05, -.16], [-.075, -.215], [-.035, -.225], [-.01, -.17]]], .008),
+      mk.P(b, .056, [[.015, -.27], [-.1, -.25], [-.145, -.45], [-.03, -.475]], 0, null, .008), mk.P(d, .06, [[-.02, -.3], [-.07, -.29], [-.105, -.43], [-.055, -.445]], 0, null, .002), mk.P(a, .062, [[-.028, -.455], [-.146, -.435], [-.15, -.475], [-.11, -.485], [-.105, -.51], [-.06, -.515], [-.035, -.49]], 0, null, .006), mk.P(b, .018, [[.16, -.07], [.14, -.14], [.05, -.14], [.05, -.125], [.13, -.125], [.145, -.07]], 0, null, .002)];
+  } },
+  money: { n: 'Money Gun', r: 'epic', c: '#e02626', w: 'uzi', sight: .165, full: 1, parts() {
+    const r = '#e02828', r2 = '#c01c1c', dk = '#5c0b0b', gn = '#5fae6e';
+    return [mk.P(r, .16, [[.12, -.07], [.12, .12], [-.19, .12], [-.23, .09], [-.23, -.03], [-.2, -.07]], 0, null, .016), mk.B(dk, .122, .025, .01, .15, .13), ...[[.12, .02], [-.07, .02]].map(([y, h]) => mk.B(r, .21, y - Math.sign(y) * .01, .2, h, .16)), ...[-1, 1].map(s => mk.B(r, .21, .025, .2, .19, .018, s * .071)),
+      ...[[.119, .008], [-.069, .008]].map(([y, h]) => mk.B(r2, .305, y - Math.sign(y) * .008, .014, h + .02, .164)), ...[-1, 1].map(s => mk.B(r2, .305, .025, .014, .2, .022, s * .072)), mk.B(gn, .33, .03, .4, .007, .1), mk.B('#a9d8ae', .36, .0345, .3, .002, .076), mk.B(gn, .4, .036, .06, .002, .04), mk.B('#4b955b', .24, .018, .2, .005, .1),
+      mk.B(r2, .1, .135, .04, .03, .04), mk.B(r2, -.15, .13, .09, .02, .05), mk.B(r2, -.13, .148, .02, .024, .02), mk.B(r2, -.17, .148, .02, .024, .02), ...letters('RIVALS', '#ffffff', .025, .025, .085, .081, .014),
+      mk.P(r, .084, [[.05, -.06], [-.12, -.06], [-.1, -.1], [-.095, -.2], [-.125, -.3], [-.12, -.35], [.0, -.375], [.045, -.35], [.02, -.24], [.03, -.12]], 0, null, .016), mk.P(r2, .03, [[.09, -.07], [.06, -.12], [.03, -.12], [.04, -.07]], 0, null, .004)];
+  } },
+  water: { n: 'Water', r: 'rare', c: '#63dd2a', w: 'uzi', sight: .165, parts() {
+    const g = '#66e02c', g2 = '#4fc41c', o = '#f0701e', o2 = '#d2580f', w = '#4d86dc', w2 = '#8dbbf2';
+    return [mk.C(g, .03, .045, .066, .42, 0, .066, 8), mk.C(g2, -.2, .045, .066, .05, 0, .05, 8), mk.C(g, .27, .045, .036, .08, 0, .066, 8), mk.C(o, .345, .045, .034, .08, 0, .034, 8), mk.C(o2, .395, .045, .024, .04, 0, .034, 8), mk.C(o, .43, .045, .022, .04, 0, .022, 8), mk.C('#4a1c04', .452, .045, .012, .004),
+      mk.B(o, -.01, .106, .26, .016, .05), ...[-1, 1].map(s => mk.B(g2, -.01, .1, .28, .012, .012, s * .032)), mk.P(o, .024, [[.27, .09], [.255, .155], [.225, .155], [.215, .09]], 0, null, .004), mk.B(o2, -.17, .115, .07, .02, .06), ...[-1, 1].map(s => mk.P(o, .016, [[-.14, .11], [-.15, .155], [-.18, .155], [-.2, .11]], s * .022, null, .003)),
+      mk.P(g2, .1, [[.22, .02], [.2, -.03], [.15, -.055], [-.13, -.08], [-.19, -.05], [-.19, .02]], 0, null, .012), mk.P(g, .082, [[.075, -.05], [-.085, -.06], [-.12, -.24], [.035, -.265]], 0, null, .012), mk.P(g2, .018, [[.17, -.05], [.15, -.12], [.06, -.12], [.06, -.105], [.138, -.105], [.155, -.05]], 0, null, .002),
+      mk.P(w2, .058, [[.02, -.25], [-.1, -.23], [-.14, -.43], [-.015, -.455]], 0, null, .006), mk.P(w, .064, [[-.005, -.29], [-.04, -.27], [-.092, -.28], [-.125, -.42], [-.025, -.44]], 0, null, .003), mk.P('#b9d8fa', .067, [[-.03, -.3], [-.045, -.3], [-.07, -.41], [-.055, -.413]], 0, null, .001), mk.B('#3c6fc0', -.08, -.445, .135, .02, .066, 0, .19)];
+  } },
+  kitty: { n: 'Medkitty', r: 'legendary', c: '#ffffff', w: 'medkit', parts() {
+    const w = '#f6f6f8', s = '#e3e4ea', k = '#17171b', r = '#c93232', out = [ball3(w, 0, -.045, -.02, .085, 1, 1.15, 1), ball3(w, 0, .0, .02, .066, 1, 1.15, .95), ball3(w, 0, .135, .03, .1, 1.08, .93, .95), cyl3(r, 0, .058, .022, .062, .036, .07, 14, .12)];
+    for (const q of [-1, 1]) { const ear = new T.ConeGeometry(.044, .09, 5); ear.scale(1, 1, .55); out.push(at3(ear, w, q * .063, .235, .015, 0, 0, -q * .28)); const inn = new T.ConeGeometry(.026, .058, 5); inn.scale(1, 1, .4); out.push(at3(inn, '#d5d6df', q * .062, .228, .034, 0, 0, -q * .28));
+      out.push(ball3(k, q * .042, .142, .115, .018, .85, 1.25, .55), ball3('#ffffff', q * .042 - .005, .152, .124, .005), cyl3(w, q * .036, -.09, .06, .021, .13, .025, 10), ball3(w, q * .036, -.152, .072, .03, 1, .62, 1.25), ball3(w, q * .072, -.1, -.03, .052, .75, 1.05, 1.15), ball3(s, q * .078, -.152, .0, .03, .9, .6, 1.5)); for (const [y, a] of [[.128, .28], [.113, .0], [.098, -.28]]) out.push(box3(k, q * .1, y, .098, .06, .0045, .0045, 0, q * .55, q * a)); }
+    out.push(ball3(k, 0, .118, .127, .011, 1.3, .8, .7), tube3(w, [[0, -.12, -.09], [.01, -.1, -.15], [.02, -.0, -.18], [.02, .08, -.165]], .013), box3(r, -.077, -.05, -.01, .02, .062, .062), box3(r, .077, -.05, -.01, .02, .062, .062)); for (const q of [-1, 1]) out.push(box3('#fff', q * .087, -.05, -.01, .004, .042, .014), box3('#fff', q * .087, -.05, -.01, .004, .014, .042)); return lay(out, 0, .0, 0, 0, .3);
+  } },
+  sandwich: { n: 'Sandwich', r: 'rare', c: '#d9a05a', w: 'medkit', parts() {
+    const sl = k => [[-.15, -.14], [.15, -.14], [.16, -.12], [.155, .07], [.175, .1], [.15, .145], [.07, .165], [-.07, .165], [-.15, .145], [-.175, .1], [-.155, .07], [-.16, -.12]].map(p => p.map(v => v * k)), sq = k => [[-k, -k], [k, -k], [k, k], [-k, k]], l = (q, y, rz = 0) => lay(lay([q], 0, 0, 0, 0, 0, rz), 0, y, 0, -PI / 2)[0], cr = '#b97a3a', br = '#f3ead6';
+    return lay([l(plate3(cr, sl(1), .05, .008), -.1), l(plate3('#5fae3c', sq(.135), .012), -.05, .25), l(plate3('#e58aa8', sq(.142), .016), -.038, .62), l(plate3('#d63a3a', sq(.132), .018), -.02, .1), l(plate3('#f2c535', sq(.138), .012), -.001, .78), l(plate3('#e58aa8', sq(.136), .012), .012, .3), l(plate3(cr, sl(1), .05, .008), .025), l(plate3(br, sl(.88), .006), .073),
+      cyl3('#d9b98a', .02, .115, .01, .004, .09, .004, 6), ball3('#4a8f2a', .02, .115, .01, .028), ball3('#c8402c', .02, .115, .036, .008)], 0, .02, 0, .5, .3);
+  } },
+  cookies: { n: 'Milk & Cookies', r: 'rare', c: '#c98a4b', w: 'medkit', parts() {
+    const out = [cyl3('#dbe5f7', .04, -.09, 0, .2, .02, .15, 10), cyl3('#c3d1ea', .04, -.079, 0, .155, .004, .155, 10)], ck = (x, y, z, r, c, a, b) => { const o = [cyl3(c, 0, 0, 0, r, .026, r * .94, 8)]; for (let i = 0; i < 8; i++) { const t = i * 2.4, q = r * .8 * Math.sqrt((i + .4) / 8); o.push(box3('#3b1d10', Math.cos(t) * q, .013, Math.sin(t) * q, .017, .01, .015, 0, t)); } out.push(...lay(o, x, y, z, a, 0, b)); };
+    ck(-.03, -.058, .08, .072, '#d9a24f', .1, 0); ck(.1, -.058, .085, .078, '#c07f45', .08, -.05); ck(.145, -.055, -.04, .078, '#a96a3e', 0, -.1); ck(.03, -.055, -.09, .075, '#b87644', -.1, 0); ck(-.05, -.05, -.02, .07, '#b87644', 0, .15); ck(.05, -.02, .04, .076, '#a96a3e', .25, .05); ck(.075, .008, -.03, .074, '#e0ad5c', .2, -.12);
+    out.push(cyl3('#e9eef6', -.17, .0, -.03, .066, .2, .052, 12), cyl3('#ffffff', -.17, -.03, -.03, .0635, .13, .0545, 12), cyl3('#fdfdff', -.17, .101, -.03, .066, .004, .066, 12), cyl3('#cbd6e6', -.17, .104, -.03, .056, .003, .056, 12)); return lay(out, .0, .02, 0, .42);
+  } },
+  briefcase: { n: 'Briefcase', r: 'rare', c: '#2b2c33', w: 'medkit', parts() {
+    const k = '#1c1c21', d = '#4a4d59', d2 = '#383a44', c = (x, y, r) => [[-x + r, -y], [x - r, -y], [x, -y + r], [x, y - r], [x - r, y], [-x + r, y], [-x, y - r], [-x, -y + r]];
+    return lay([...lay([plate3(k, c(.215, .15, .035), .075, .022)], 0, .002, 0, -PI / 2), ...lay([plate3('#17171b', c(.215, .15, .035), .065, .022)], 0, -.068, 0, -PI / 2), ...lay([plate3('#0c0c0f', c(.21, .146, .035), .014)], 0, -.006, 0, -PI / 2),
+      ...[-1, 1].flatMap(q => [box3(d, q * .135, .0, .152, .042, .062, .016), box3(d2, q * .135, .018, .162, .034, .024, .01), box3(d, q * .058, -.015, .158, .026, .04, .03), box3(d, q * .058, -.03, .19, .022, .026, .05), box3(d2, q * .16, .0, -.15, .04, .04, .01)]), box3(d, 0, -.032, .212, .138, .028, .024)], 0, .03, -.02, .55, .22);
+  } },
+  choco: { n: 'Box of Chocolates', r: 'epic', c: '#e5503c', w: 'medkit', parts() {
+    const H = k => [[0, -.19], [.07, -.13], [.17, -.02], [.19, .05], [.17, .115], [.12, .145], [.06, .14], [0, .095], [-.06, .14], [-.12, .145], [-.17, .115], [-.19, .05], [-.17, -.02], [-.07, -.13]].map(p => p.map(v => v * k)), p = '#f07ab8', p2 = '#dd5fa2', lie = (q, y) => lay([q], 0, y, 0, -PI / 2);
+    const loop = s => { const g = new T.TorusGeometry(.036, .014, 6, 12); g.scale(1.35, .85, 1.5); return at3(g, p, s * .05, .078, -.04, -.35, 0, s * .35); }, tail = s => at3(plate3(p2, [[-.017, 0], [.017, 0], [.02, -.1], [0, -.08], [-.02, -.1]], .008)[0], p2, s * .012, .064, -.03, -PI / 2 + .06, 0, s * .5);
+    return lay([...lie(plate3('#cf4030', H(.97), .07, .006), -.075), ...lie(plate3('#ea5a45', H(1.03), .05, .01), .0), box3(p, 0, .034, -.05, .385, .038, .05), box3(p, 0, -.03, -.05, .374, .09, .046), box3(p2, 0, .052, -.05, .3, .004, .02), loop(1), loop(-1), tail(1), tail(-1), ball3(p2, 0, .078, -.035, .024, 1, .8, 1)], 0, .02, 0, .68, .12);
+  } },
+  bucket: { n: 'Bucket of Candy', r: 'epic', c: '#f08a2a', w: 'medkit', parts() {
+    const o = '#ee8a30', k = '#17141a', R = .16, lathe = new T.LatheGeometry([[0, -.15], [.09, -.15], [.145, -.09], [.165, -.01], [.155, .06], [.135, .085], [.12, .085], [.12, .05], [0, .05]].map(p => new T.Vector2(...p)), 12), out = [[lathe, o]];
+    lathe.rotateY(PI / 12); const face = (pts, x, y, a, z = .158) => out.push(...lay([plate3(k, pts, .012)], 0, y, 0, 0, 0).map(([g, c]) => { g.translate(0, 0, z); g.rotateY(a); return [g, c]; }));
+    face([[-.03, -.025], [.034, -.02], [.0, .036]], 0, .015, -.42); face([[-.034, -.02], [.03, -.025], [.0, .036]], 0, .015, .42); face([[-.05, .02], [-.05, -.028], [-.025, -.02], [.0, -.04], [.025, -.02], [.05, -.028], [.05, .02], [.03, .004], [.012, .012], [-.012, .012], [-.03, .004]], 0, -.055, 0, .152); face([[-.02, .045], [-.03, .0], [.03, -.03], [.03, .018], [.012, .012]], 0, -.052, -.5, .148); face([[.02, .045], [.03, .0], [-.03, -.03], [-.03, .018], [-.012, .012]], 0, -.052, .5, .148);
+    const C = ['#8f2fd6', '#232026', '#e8d23a', '#f4f0f6', '#b44bf0', '#f09a30']; for (let i = 0; i < 26; i++) { const a = i * 2.4, r = .108 * Math.sqrt(i / 26), y = .075 + (.108 - r) * .42; out.push(i % 3 === 1 ? at3(new T.ConeGeometry(.021, .046, 6), C[i % 6], Math.cos(a) * r, y + .012, Math.sin(a) * r, i, a) : ball3(C[i % 6], Math.cos(a) * r, y, Math.sin(a) * r, .023, 1, .85, 1.1, 1)); }
+    const h = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * PI; h.push([Math.cos(a) * .15, .06 + Math.sin(a) * .2, -.02 - Math.sin(a) * .05]); } out.push(tube3(k, h, .009, 24, 6), ball3(k, .15, .055, -.02, .018), ball3(k, -.15, .055, -.02, .018)); return lay(out, 0, .0, 0, .18, -.2);
+  } },
+  laptop: { n: 'Laptop', r: 'rare', c: '#2a3150', w: 'medkit', parts() {
+    const n = '#1e2438', n2 = '#2c3450', k = '#0f1016', out = [], c = (x, y, r) => [[-x + r, -y], [x - r, -y], [x, -y + r], [x, y - r], [x - r, y], [-x + r, y], [-x, y - r], [-x, -y + r]];
+    out.push(...lay([plate3(n, c(.21, .14, .018), .022, .005)], 0, -.08, 0, -PI / 2), box3('#161a28', 0, -.0575, -.035, .37, .003, .14)); for (let r = 0; r < 5; r++) for (let i = 0; i < 12; i++) if (r < 4 || i < 3 || i > 7) out.push(box3(n2, -.165 + i * .03, -.055, -.09 + r * .027, .024, .005, .02)); out.push(box3(n2, -.015, -.055, .018, .144, .005, .02), box3('#262d45', 0, -.0575, .085, .12, .003, .07));
+    out.push(...lay([plate3(n, c(.21, .135, .018), .014, .004), ...lay([plate3(k, c(.198, .122, .012), .003)], 0, 0, .013), ...lay([plate3('#1a1d2a', [[-.19, .11], [-.08, .11], [.05, -.11], [-.06, -.11]], .001)], 0, 0, .0162)], 0, .075, -.17, -.3), cyl3(k, 0, -.058, -.138, .011, .34, .011, 8, 0, PI / 2)); return lay(out, 0, .02, .02, .25, .2);
+  } },
+  glorious: { n: 'Glorious Medkit', r: 'legendary', c: '#f0cf4a', w: 'medkit', full: 1, parts() {
+    const g = '#f2d355', g2 = '#d9ae2e', p = '#8a3fd0', p2 = '#7430b8', out = [box3(p2, 0, -.05, 0, .37, .13, .25), box3(p, 0, .06, 0, .36, .09, .24), box3(p, 0, .106, 0, .3, .02, .18)], X = .188, Z = .128;
+    for (const y of [-.115, .008]) for (const s of [-1, 1]) out.push(box3(g, 0, y, s * Z, X * 2 + .034, .034, .034), box3(g, s * X, y, 0, .034, .034, Z * 2)); for (const a of [-1, 1]) for (const b of [-1, 1]) out.push(box3(g, a * X, -.052, b * Z, .036, .13, .036), box3(g, a * (X - .008), .056, b * (Z - .008), .036, .09, .036, b * -.12, 0, a * .12));
+    for (const s of [-1, 1]) out.push(box3(g, 0, .108, s * (Z - .022), X * 2 - .01, .032, .04, s * .3), box3(g, s * (X - .022), .108, 0, .04, .032, Z * 2 - .03, 0, 0, -s * .3)); out.push(box3(g2, 0, .125, 0, .034, .02, .125), box3(g2, 0, .125, 0, .11, .02, .038), box3(g, 0, .131, 0, .024, .02, .115), box3(g, 0, .131, 0, .1, .02, .028));
+    const top = [], fr = []; for (const s of [-1, 1]) { for (const z of [-1, 1]) top.push(...lay([swirl(g, 0, 0, .021, .0055, s)], s * .1, z * .04, 0, 0, 0, z > 0 ? 0 : PI)); fr.push(swirl(g, s * .115, -.045, .028, .006, s), swirl(g, s * .06, -.055, .019, .005, -s)); fr.push(...lay([swirl(g, 0, 0, .017, .005, s)], s * .1, .062, -.006, -.1)); }
+    out.push(...lay(top, 0, .118, 0, -PI / 2), ...lay(fr.map(([q, c]) => [q.clone(), c]), 0, 0, .126), ...lay(fr, 0, 0, -.126, 0, PI)); const sd = s => lay([swirl(g, -.05, -.05, .024, .006, 1), swirl(g, .05, -.05, .024, .006, -1)], s * .186, 0, 0, 0, s * PI / 2); out.push(...sd(1), ...sd(-1));
+    out.push(...lay([plate3(g2, [[-.04, .02], [.04, .02], [.026, -.02], [0, -.05], [-.026, -.02]], .016, .004)], 0, .012, .142), ...lay([plate3(g, [[-.05, .0], [0, .042], [.05, .0], [0, -.018]], .014, .004)], 0, .026, .146)); return lay(out, 0, .01, 0, .5, .28);
+  } }
+});
+{ // Pixel: the sniper's own outline, cut into small cubes
+  const inside = (P, x, y) => { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > y !== P[j][1] > y && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) r = !r; return r; };
+  FIN.pixel = { n: 'Pixel', r: 'epic', c: '#55b83a', w: 'sniper', parts() {
+    const g = '#56b93a', k = '#17171b', k2 = '#25262d', sc = '#454a60', u = .025, out = [], rows = (P, holes, w, c) => { for (let y = -12; y < 5; y++) { let n = 0; for (let x = -20; x <= 26; x++) { const a = (x + .5) * u, b = (y + .5) * u, on = x < 26 && inside(P, a, b) && !holes.some(h => inside(h, a, b)); if (on) n++; else if (n) { out.push(mk.B(c, (x - n / 2) * u, b, n * u, u + .0004, w)); n = 0; } } } };
+    rows([[.58, -.03], [.58, .055], [.545, .08], [-.13, .08], [-.19, .03], [-.45, .03], [-.45, -.23], [-.34, -.23], [-.3, -.17], [-.25, -.2], [-.1, -.23], [-.05, -.15], [-.03, -.1], [.17, -.1], [.25, -.05], [.45, -.05]], [[[-.125, -.05], [-.125, -.125], [-.2, -.125], [-.2, -.05]]], .088, g);
+    for (const [f, y, l, h] of [[.21, -.0875, .05, .025], [.15, -.1125, .075, .025], [-.0625, -.1125, .05, .05], [-.075, -.1875, .05, .025], [-.3, -.1875, .05, .025], [-.325, -.2125, .05, .025]]) out.push(mk.B(g, f, y, l, h, .064));
+    const rod = (c, f0, f1, y, r) => { const f = (f0 + f1) / 2, l = f1 - f0; out.push(mk.B(c, f, y, l, r * 2, r * 1.3), mk.B(c, f, y, l, r * 1.3, r * 2)); };
+    rod(k, .55, 1.12, .03, .026); rod(k2, 1.04, 1.24, .03, .036); rod(k, 1.24, 1.27, .03, .028); out.push(mk.B(k, .4, .085, .3, .02, .05), mk.B(k, .02, .09, .3, .025, .055));
+    out.push(mk.B(k, .075, -.16, .125, .13, .062), mk.B(k, .085, -.22, .15, .025, .068), ...[.115, .075, .035].map(f => mk.B(k2, f, -.15, .014, .1, .068))); out.push(mk.B(k, -.3, .045, .2, .03, .062), mk.B(k, -.3, .068, .15, .02, .05));
+    out.push(mk.B(k, -.4625, -.1, .025, .26, .09), mk.B(k, -.4875, -.1, .025, .235, .078), mk.B(k, -.44, -.2425, .07, .025, .078), mk.B(k, -.465, -.262, .05, .02, .068));
+    rod(k, -.06, .16, .175, .022); rod(k, .14, .19, .175, .034); rod(k2, .19, .36, .175, .048); rod(k, .36, .375, .175, .05); out.push(mk.B('#93b9f2', .378, .175, .004, .058, .058)); rod(k, -.1, -.05, .175, .032); rod(k2, -.18, -.1, .175, .042); rod(k, -.19, -.18, .175, .034); out.push(mk.B('#38424f', -.192, .175, .004, .04, .04)); for (const f of [.11, -.02]) out.push(mk.B(k, f, .128, .03, .07, .05), mk.B(k2, f, .175, .024, .056, .056));
+    out.push(mk.B(k2, .045, .215, .035, .04, .035), mk.B(k, .045, .235, .025, .02, .025), mk.B(k2, .045, .175, .03, .03, .1)); for (const [f, y] of [[.5, .03], [.17, -.04], [.02, -.06], [-.07, -.135]]) out.push(mk.B(sc, f, y, .026, .016, .094), mk.B(sc, f, y, .016, .026, .094)); out.push(mk.B(k, -.03, .045, .02, .02, .16, .03), mk.B(k, -.03, .045, .034, .034, .03, .11));
+    return out;
+  } };
+}
 const fits = (w, k) => Object.hasOwn(FIN, k) && (!FIN[k].w || FIN[k].w === w), anySkin = w => pick(Object.keys(FIN).filter(k => fits(w, k)));
 const plain = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 S.skins = Object.fromEntries(Object.entries(plain(S.skins)).filter(([w, l]) => Object.hasOwn(W, w) && Array.isArray(l)).map(([w, l]) => [w, [...new Set(l)].filter(k => fits(w, k))]));
@@ -338,8 +465,8 @@ function skinMat(k) {
   if (finMat[k]) return finMat[k]; const f = FIN[k], c = document.createElement('canvas'); c.width = c.height = 128; f.d(c.getContext('2d')); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; f.img = c.toDataURL();
   return finMat[k] = new T.MeshPhongMaterial({ map: t, vertexColors: true, shininess: f.shine ? 120 : 55, specular: f.shine ? 0xffe9a0 : 0x4a4d56, emissive: f.glow ? 0xffffff : 0, emissiveMap: f.glow ? t : null, emissiveIntensity: f.glow || 0 });
 }
-const itemName = (w, k) => `${FIN[k].n} ${SHORT[w] && w !== 'warp' ? { rifle: 'assault rifle', burst: 'burst rifle', rocket: 'rocket launcher' }[w] : W[w].n.toLowerCase()}`;
-const CASES = { special: { n: 'Skin case', c: '#c14dff', special: 1, odds: { epic: 50, legendary: 50 } } };
+const itemName = (w, k) => FIN[k].full || FIN[k].w === 'medkit' ? FIN[k].n : k === 'shotkey' || k === 'keyzi' ? FIN[k].n : `${FIN[k].n} ${SHORT[w] && w !== 'warp' ? { rifle: 'assault rifle', burst: 'burst rifle', rocket: 'rocket launcher' }[w] : W[w].n.toLowerCase()}`;
+const CASES = { special: { n: 'Skin case', c: '#c14dff', special: 1, odds: { rare: 40, epic: 35, legendary: 25 } } };
 const NEED = 10, WINS = 5, CODE = 'fr33admin'; // tickets for a case, match wins for a ticket, and the redeem code
 const pool = c => Object.keys(W).flatMap(w => Object.keys(FIN).filter(k => fits(w, k) && !!FIN[k].w === !!c.special).map(k => [w, k]));
 const missing = c => pool(c).filter(([w, k]) => !(S.skins[w] || []).includes(k));
@@ -1178,7 +1305,7 @@ function camera(dt) {
     fov = w.scope ? fov + (22 - fov) * P.aim : fov * (1 - .26 * P.aim); if (!calm) fov += clamp(Math.hypot(P.vel.x, P.vel.z) - 9, 0, 5) * 1.4 * (1 - P.aim);
     const l = Math.min(1, Math.hypot(P.vel.x, P.vel.z) / 8) * (P.ground && !P.sliding ? 1 : 0) * (1 - P.aim) * m, sc = !!w.scope && P.aim > .85; view.visible = !sc; $('#scope').hidden = !sc; if (sc !== scoped) { scoped = sc; document.body.classList.toggle('scoped', sc); }
     sway.x *= Math.exp(-12 * dt); sway.y *= Math.exp(-12 * dt); const nar = innerWidth < innerHeight ? .1 : 0;
-    rest.set(w.id === 'medkit' ? 0 : .27 - nar, w.id === 'medkit' ? -.3 : w.melee ? -.27 : -.22, -.74).lerp(w.id === 'rocket' ? new T.Vector3(.2, -.2, -.68) : new T.Vector3(0, -(SIGHT[w.id] || .13) * .8, -.6), P.aim);
+    rest.set(w.id === 'medkit' ? 0 : .27 - nar, w.id === 'medkit' ? -.3 : w.melee ? -.27 : -.22, -.74).lerp(w.id === 'rocket' ? new T.Vector3(.2, -.2, -.68) : new T.Vector3(0, -((FIN[P.g[P.slot].sk] || {}).sight || SIGHT[w.id] || .13) * .8, -.6), P.aim);
     view.position.set(rest.x + Math.sin(P.walk) * .016 * l + sway.x, rest.y + Math.abs(Math.cos(P.walk)) * .016 * l + sway.y - P.swap * .3 - P.land * .05, rest.z + (w.melee ? P.stab ? -P.punch * .42 : 0 : P.punch * .09)); const sb = w.melee && P.stab ? P.punch : 0;
     const R0 = P.rel > 0 ? Math.sin(PI * clamp(1 - P.rel / w.rel, 0, 1)) : 0; view.rotation.set((w.melee ? sb ? -.35 - sb * .85 : -.35 - P.punch * 1.35 : P.punch * .13) - R0 * .75 - P.swap * .6, w.melee ? .15 + (sb ? sb * .1 : P.punch * .8) : .02 * (1 - P.aim) + R0 * .3, (w.melee ? -.35 + (sb ? sb * .3 : P.punch * .9) : 0) + R0 * .45 + (P.sliding ? .25 * (1 - P.aim) : 0));
   } else {
@@ -1538,7 +1665,7 @@ const owns = (w, k) => (S.skins[w] || []).includes(k), thumbs = {}; let curW = S
 const tScene = new T.Scene(), tCam = new T.PerspectiveCamera(26, 2, .01, 20); tScene.background = new T.Color(); tScene.add(new T.HemisphereLight(0xffffff, 0x9999bb, 2.4)); { const l = new T.DirectionalLight(0xffffff, 2); l.position.set(-3, 4, -1); tScene.add(l); }
 function thumb(id, k) { // draw the weapon off to one side of the game canvas and copy the picture
   const key = id + ':' + k; if (thumbs[key]) return thumbs[key]; const m = model(id, k), tall = ['katana', 'maul', 'knife'].includes(id), pr = ren.getPixelRatio(), w = 240, h = 120, c = document.createElement('canvas'); c.width = w; c.height = h; tScene.background.set(k ? RAR[FIN[k].r][1] : '#9aa0b0').lerp(new T.Color('#ffffff'), .55);
-  if (tall) m.rotation.x = -1.2; tScene.add(m); m.updateMatrixWorld(true); const b = new T.Box3().setFromObject(m.children[0]), o = b.getCenter(new T.Vector3()), s = b.getSize(new T.Vector3()), d = Math.max(s.z / 2, s.y) * 2.75 + .1; tCam.position.set(o.x - d, o.y + d * .22, o.z - d * .16); tCam.lookAt(o);
+  if (tall) m.rotation.x = -1.2; tScene.add(m); m.updateMatrixWorld(true); const b = new T.Box3().setFromObject(m.children[0]), o = b.getCenter(new T.Vector3()), s = b.getSize(new T.Vector3()), d = Math.max(s.z / 2, s.y) * 2.75 + .1; tCam.position.set(o.x - d, o.y + d * .22, o.z - d * .16); if (id === 'medkit') { const e = Math.max(s.x / 2, s.y) * 2.5 + .08; tCam.position.set(o.x - e * .3, o.y + e * .35, o.z + e); } tCam.lookAt(o);
   const vw = w / pr, vh = h / pr; ren.setScissorTest(true); ren.setViewport(0, 0, vw, vh); ren.setScissor(0, 0, vw, vh); ren.clear(); ren.render(tScene, tCam); c.getContext('2d').drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h); ren.setScissorTest(false); ren.setViewport(0, 0, innerWidth, innerHeight); tScene.remove(m); return thumbs[key] = c.toDataURL();
 }
 function drawSkins() {
