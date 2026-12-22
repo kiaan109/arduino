@@ -25,7 +25,7 @@ for arch in ${ARCHS:-arm64 x64}; do
   find "$B" -name '*.lproj' -maxdepth 8 ! -name 'en.lproj' ! -name 'en_US.lproj' ! -name 'Base.lproj' -prune -exec rm -rf {} +
   python3 - "$B/Contents/Info.plist" "$NAME" <<'PY'
 import plistlib,sys
-p=sys.argv[1]; d=plistlib.load(open(p,'rb')); d.update(CFBundleName=sys.argv[2],CFBundleDisplayName=sys.argv[2],CFBundleIdentifier='io.github.rivals-on-your-browser',CFBundleShortVersionString='1.0.0',CFBundleVersion='1',LSApplicationCategoryType='public.app-category.games')
+p=sys.argv[1]; d=plistlib.load(open(p,'rb')); d.update(CFBundleName=sys.argv[2],CFBundleDisplayName=sys.argv[2],CFBundleIdentifier='io.github.rivals-on-your-browser',CFBundleShortVersionString='1.1.0',CFBundleVersion='2',LSApplicationCategoryType='public.app-category.games')
 for k in [k for k in d if k.startswith('NS') and k.endswith('UsageDescription')]: del d[k]
 d.pop('ElectronAsarIntegrity',None); plistlib.dump(d,open(p,'wb')); print('needs macOS',d['LSMinimumSystemVersion'],'or newer')
 PY
