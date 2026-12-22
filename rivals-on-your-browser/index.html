@@ -87,7 +87,7 @@ body.range .pips{display:none}body:not(.range) #touch [data-k=drill]{display:non
 #dir i{position:absolute;left:-55px;top:-150px;width:110px;height:26px;border-radius:55px 55px 0 0/26px 26px 0 0;background:var(--red);clip-path:polygon(0 100%,50% 0,100% 100%,50% 55%)}
 #hurt{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse,#f000 45%,#ff1c3ccc)}
 #scope{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at center,#0000 0 36vmin,#000 36.4vmin)}
-#pxs{display:none}#scope.px{background:none}#scope.px::before,#scope.px::after{display:none}#scope.px #pxs{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);image-rendering:pixelated}
+#pxs{display:none}#scope.px{background:none}#scope.px #pxs{display:block;z-index:1;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);image-rendering:pixelated}
 #scope::before,#scope::after{content:'';position:absolute;background:#000}
 #scope::before{left:50%;top:0;bottom:0;width:2px;margin-left:-1px}#scope::after{top:50%;left:0;right:0;height:2px;margin-top:-1px}
 .dn{position:absolute;left:0;top:0;font-size:24px;will-change:transform}
@@ -1247,14 +1247,28 @@ const model = (id, skin) => {
 const wearGeo = (g, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new T.Object3D(); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.updateMatrix(); g.applyMatrix4(o.matrix); return g; };
 const wB = (c, x, y, z, w, h, d, ...r) => [wearGeo(new T.BoxGeometry(w, h, d), x, y, z, ...r), c], wC = (c, x, y, z, a, b, h, n = 18, ...r) => [wearGeo(new T.CylinderGeometry(a, b, h, n), x, y, z, ...r), c], wS = (c, x, y, z, r, n = 1) => [wearGeo(new T.IcosahedronGeometry(r, n), x, y, z), c], wT = (c, x, y, z, r, t, arc = 2 * PI, ...q) => [wearGeo(new T.TorusGeometry(r, t, 7, 26, arc), x, y, z, ...q), c];
 // n: name, s: where it goes, p: price in coins. Head and face parts are measured from the neck, back parts from the feet. The face looks towards -z.
+const hairCap = c => [wC(c, 0, .5, .005, .295, .32, .17, 24), [wearGeo(new T.CylinderGeometry(.318, .312, .36, 22, 1, true, -1.95, 3.9), 0, .32, .005), c]], fringe = (c, n = 7, h = .15) => Array.from({ length: n }, (_, i) => { const a = PI + (i - (n - 1) / 2) * .27; return wB(c[i % c.length], Math.sin(a) * .315, .5 - (i % 2) * .02, Math.cos(a) * .315, .1, h + (i % 3) * .02, .05, 0, a, (i % 2 ? .12 : -.12)); });
+const spike = (c, x, y, z, dx, dy, dz, l, r) => { const g = new T.ConeGeometry(r, l, 6); g.translate(0, l / 2, 0); g.rotateX(PI / 2); const o = new T.Object3D(); o.position.set(x, y, z); o.lookAt(x + dx, y + dy, z + dz); o.updateMatrix(); g.applyMatrix4(o.matrix); return [g, c]; };
+// hair gets d(hat): with a hat on, whatever stands up is left out so it does not poke through
 const UGC = {
-  santa: { n: 'Santa hat', s: 'head', p: 1, d: () => [wC('#ffffff', 0, .6, 0, .46, .47, .16, 24), wC('#d3202f', 0, .78, 0, .34, .45, .24), wC('#d3202f', .05, .95, .02, .16, .29, .2, 16, 0, 0, -.3), wC('#b81826', .17, 1.06, .04, .06, .16, .19, 14, 0, 0, -.95), wS('#ffffff', .3, 1.07, .05, .1, 2)] },
+  bacon: { n: 'Bacon hair', s: 'hair', p: 0, d: () => baconHair() },
+  buzz: { n: 'Buzz cut', s: 'hair', p: 1, d: () => hairCap('#3a2a22') },
+  blonde: { n: 'Blonde bacon', s: 'hair', p: 1, d: () => baconHair(['#d9a93a', '#f0c95a', '#ffe08a', '#c8932c']) },
+  blue: { n: 'Blue bacon', s: 'hair', p: 2, d: () => baconHair(['#1556b8', '#2a86ee', '#66b8ff', '#0f4193']) },
+  mohawk: { n: 'Mohawk', s: 'hair', p: 3, d: hat => [...hairCap('#4a3a35'), ...(hat ? [] : Array.from({ length: 8 }, (_, i) => { const a = -.75 + i * .3; return spike(['#ff3b55', '#ff7a2a'][i % 2], 0, .5 - Math.max(0, i - 4) * .09, a * .36 + .02, 0, Math.cos(a * .8), Math.sin(a * .8), .4 - Math.abs(i - 3) * .025, .1); }))] },
+  pony: { n: 'Ponytail', s: 'hair', p: 3, d: () => [...hairCap('#5b3320'), ...fringe(['#6d4029', '#5b3320']), wC('#ff4b8b', 0, .46, .37, .09, .09, .07, 14, PI / 2 - .3), ...Array.from({ length: 8 }, (_, i) => wS(i % 2 ? '#6d4029' : '#5b3320', Math.sin(i * .7) * .015, .47 - i * i * .0135, .43 + Math.sin(i * .42) * .11, .115 - i * .008))] },
+  buns: { n: 'Space buns', s: 'hair', p: 3, d: hat => [...hairCap('#f27ab8'), ...fringe(['#ff9ccd', '#f27ab8']), ...(hat ? [] : [-1, 1].flatMap(s => [wS('#ff9ccd', s * .24, .7, .03, .165, 2), wT('#7c4dff', s * .19, .6, .03, .1, .03, 2 * PI, PI / 2, s * .5)]))] },
+  afro: { n: 'Afro', s: 'hair', p: 4, d: hat => [...hairCap('#2c1d18'), ...Array.from({ length: 64 }, (_, i) => { const y = 1 - (i + .5) / 64 * 1.55, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996; return [Math.sin(a) * r * .37, .5 + y * .36, Math.cos(a) * r * .37 + .04]; }).filter(([x, y, z]) => (z > -.14 || y > .55) && !(hat && y > .5)).map(([x, y, z], i) => wS(i % 3 ? '#38261f' : '#2c1d18', x, y, z, .125))] },
+  long: { n: 'Long hair', s: 'hair', p: 4, d: () => [...hairCap('#1f1b26'), ...fringe(['#2d2836', '#1f1b26']), ...Array.from({ length: 11 }, (_, i) => { const a = (i - 5) * .33, h = Math.abs(a) > 1.2 ? .5 : .92 + (i % 2) * .05; return wB(i % 2 ? '#2d2836' : '#1f1b26', Math.sin(a) * .335, .5 - h / 2, Math.cos(a) * .335 + .02, .13, h, .06, 0, a, 0); })] },
+  spiky: { n: 'Anime spikes', s: 'hair', p: 6, d: hat => [...hairCap('#f2a81d'), ...fringe(['#ffd23f', '#f2a81d'], 5, .17), ...Array.from({ length: 26 }, (_, i) => { const y = .95 - i / 26 * 1.05, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996; return [Math.sin(a) * r, y, Math.cos(a) * r]; }).filter(([x, y, z]) => (z > -.45 || y > .45) && !(hat && y > .1)).map(([x, y, z], i) => spike(i % 2 ? '#ffd23f' : '#f2a81d', x * .2, .42 + y * .12, z * .2, x, y + .45, z + .15, .44, .125))] },
+  rainbow: { n: 'Rainbow bacon', s: 'hair', p: 7, d: () => baconHair(['#ff4d5e', '#ff9a2e', '#ffe14a', '#4fd35a', '#3aa0ff', '#9a5cff']) },
+  santa: { n: 'Santa hat', s: 'head', tight: 1, p: 1, d: () => [wC('#ffffff', 0, .6, 0, .46, .47, .16, 24), wC('#d3202f', 0, .78, 0, .34, .45, .24), wC('#d3202f', .05, .95, .02, .16, .29, .2, 16, 0, 0, -.3), wC('#b81826', .17, 1.06, .04, .06, .16, .19, 14, 0, 0, -.95), wS('#ffffff', .3, 1.07, .05, .1, 2)] },
   antlers: { n: 'Reindeer antlers', s: 'head', p: 2, d: () => [wT('#6b4226', 0, .36, 0, .37, .03, PI), ...[-1, 1].flatMap(s => [wC('#8a5a33', s * .24, .82, 0, .03, .04, .4, 8, 0, 0, -s * .35), wC('#8a5a33', s * .43, .94, 0, .022, .03, .28, 8, 0, 0, -s * 1.05), wC('#8a5a33', s * .34, 1.09, 0, .02, .03, .26, 8, 0, 0, s * .1), wC('#8a5a33', s * .56, 1.08, 0, .016, .024, .2, 8, 0, 0, -s * .1), wB('#a87448', s * .4, .5, -.05, .14, .09, .05, 0, 0, s * .4)])] },
-  cone: { n: 'Traffic cone', s: 'head', p: 2, d: () => [wB('#ff7a1a', 0, .6, 0, .68, .05, .68), wC('#ff7a1a', 0, .71, 0, .215, .26, .17), wC('#ffffff', 0, .86, 0, .165, .215, .13), wC('#ff7a1a', 0, .99, 0, .115, .165, .13), wC('#ffffff', 0, 1.09, 0, .085, .115, .08), wC('#ff7a1a', 0, 1.18, 0, .05, .085, .1)] },
-  tophat: { n: 'Top hat', s: 'head', p: 3, d: () => [wC('#1d1a22', 0, .6, 0, .5, .5, .04, 26), wC('#24202b', 0, .84, 0, .33, .3, .46, 24), wC('#c22b3a', 0, .67, 0, .307, .304, .09, 24)] },
+  cone: { n: 'Traffic cone', s: 'head', tight: 1, p: 2, d: () => [wB('#ff7a1a', 0, .6, 0, .68, .05, .68), wC('#ff7a1a', 0, .71, 0, .215, .26, .17), wC('#ffffff', 0, .86, 0, .165, .215, .13), wC('#ff7a1a', 0, .99, 0, .115, .165, .13), wC('#ffffff', 0, 1.09, 0, .085, .115, .08), wC('#ff7a1a', 0, 1.18, 0, .05, .085, .1)] },
+  tophat: { n: 'Top hat', s: 'head', tight: 1, p: 3, d: () => [wC('#1d1a22', 0, .6, 0, .5, .5, .04, 26), wC('#24202b', 0, .84, 0, .33, .3, .46, 24), wC('#c22b3a', 0, .67, 0, .307, .304, .09, 24)] },
   phones: { n: 'Headphones', s: 'head', p: 3, d: () => [wT('#24262e', 0, .32, 0, .42, .038, PI), ...[-1, 1].flatMap(s => [wC('#24262e', s * .4, .3, 0, .14, .14, .1, 20, 0, 0, PI / 2), wC('#23c8ff', s * .455, .3, 0, .095, .095, .03, 20, 0, 0, PI / 2)])] },
   halo: { n: 'Halo', s: 'head', p: 6, d: () => [wT('#ffe26a', 0, .98, 0, .3, .042, 2 * PI, PI / 2 + .12), wT('#fff6c8', 0, .985, 0, .3, .022, 2 * PI, PI / 2 + .12)] },
-  crown: { n: 'Royal crown', s: 'head', p: 10, d: () => [wC('#ffc21f', 0, .62, 0, .36, .345, .14, 24), wC('#a81e3c', 0, .68, 0, .3, .3, .1, 20), ...Array.from({ length: 8 }, (_, i) => { const a = i / 8 * 2 * PI, x = Math.sin(a) * .345, z = Math.cos(a) * .345; return [[wearGeo(new T.ConeGeometry(.1, .26, 4), x, .8, z, 0, a), '#ffd23f'], wS(i % 2 ? '#fff3b0' : '#ff4b64', x, .94, z, .04), wS(i % 2 ? '#38b6ff' : '#46e08a', Math.sin(a) * .365, .62, Math.cos(a) * .365, .04)]; }).flat()] },
+  crown: { n: 'Royal crown', s: 'head', tight: 1, p: 10, d: () => [wC('#ffc21f', 0, .62, 0, .36, .345, .14, 24), wC('#a81e3c', 0, .68, 0, .3, .3, .1, 20), ...Array.from({ length: 8 }, (_, i) => { const a = i / 8 * 2 * PI, x = Math.sin(a) * .345, z = Math.cos(a) * .345; return [[wearGeo(new T.ConeGeometry(.1, .26, 4), x, .8, z, 0, a), '#ffd23f'], wS(i % 2 ? '#fff3b0' : '#ff4b64', x, .94, z, .04), wS(i % 2 ? '#38b6ff' : '#46e08a', Math.sin(a) * .365, .62, Math.cos(a) * .365, .04)]; }).flat()] },
   nose: { n: 'Red nose', s: 'face', p: 1, d: () => [wS('#ff2b3a', 0, .25, -.345, .078, 2), wS('#ffb3b8', -.025, .278, -.405, .02)] },
   shades: { n: 'Cool shades', s: 'face', p: 2, d: () => [...[-1, 1].flatMap(s => [wB('#16161c', s * .125, .31, -.315, .2, .125, .04), wB('#4a5670', s * .125 - .04, .335, -.337, .05, .03, .004), wB('#16161c', s * .3, .33, -.13, .03, .035, .36)]), wB('#16161c', 0, .345, -.32, .1, .03, .035)] },
   pixels: { n: 'Pixel shades', s: 'face', p: 4, d: () => { const o = [], k = .042; ['XXXXXXXXXXXXXX', '.XWXXXX.XWXXXX', '..XWXX...XWXX.', '...XX.....XX..'].forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') o.push(wB(c === 'W' ? '#ffffff' : '#111116', (i - 6.5) * k, .37 - j * k, -.33, k, k, .035)); })); for (const s of [-1, 1]) o.push(wB('#111116', s * .3, .37, -.16, .035, .042, .34)); return o; } },
@@ -1264,14 +1278,14 @@ const UGC = {
   jetpack: { n: 'Jetpack', s: 'back', p: 6, d: () => [wB('#3a3f4c', 0, 1.2, .29, .3, .42, .14), ...[-1, 1].flatMap(s => [wC('#e8ebf2', s * .19, 1.2, .37, .14, .14, .5), wC('#ff4d3a', s * .19, 1.52, .37, .02, .14, .16), wC('#4a4f5c', s * .19, .9, .37, .08, .13, .12), wC('#ff9a1f', s * .19, .75, .37, .085, .02, .22, 10), wC('#ffe66a', s * .19, .79, .37, .05, .01, .14, 10), wB('#ff4d3a', s * .19, 1.1, .37, .29, .05, .29)])] },
   wings: { n: 'Angel wings', s: 'back', p: 8, d: () => [-1, 1].flatMap(s => Array.from({ length: 9 }, (_, i) => { const a = .95 - i * .2, l = .95 - i * .065; return wB(i % 2 ? '#e6ecfa' : '#ffffff', s * (.14 + Math.cos(a) * l * .5), 1.3 + Math.sin(a) * l * .5 - i * .035, .27 + i * .012, l, .13, .04, 0, 0, s * a); })) }
 };
-const SLOTS3 = { head: 'Head', face: 'Face', back: 'Back' };
-S.coins = count(S.coins); S.ugc = Array.isArray(S.ugc) ? [...new Set(S.ugc)].filter(k => Object.hasOwn(UGC, k)) : []; S.on = Object.fromEntries(Object.entries(plain(S.on)).filter(([s, k]) => S.ugc.includes(k) && UGC[k].s === s));
-const wearing = () => Object.values(S.on), cleanUgc = l => { const o = {}; if (Array.isArray(l)) for (const k of l.slice(0, 3)) if (typeof k === 'string' && Object.hasOwn(UGC, k)) o[UGC[k].s] = k; return Object.values(o); };
+const SLOTS3 = { hair: 'Hair', head: 'Head', face: 'Face', back: 'Back' };
+S.coins = count(S.coins); S.ugc = Array.isArray(S.ugc) ? [...new Set(S.ugc)].filter(k => Object.hasOwn(UGC, k) && k !== 'bacon') : []; S.on = Object.fromEntries(Object.entries(plain(S.on)).filter(([s, k]) => S.ugc.includes(k) && UGC[k].s === s));
+const wearing = () => Object.values(S.on), cleanUgc = l => { const o = {}; if (Array.isArray(l)) for (const k of l.slice(0, 4)) if (typeof k === 'string' && Object.hasOwn(UGC, k)) o[UGC[k].s] = k; return Object.values(o); };
 const someUgc = () => Object.keys(SLOTS3).filter(() => Math.random() < .4).map(s => pick(Object.keys(UGC).filter(k => UGC[k].s === s)));
-const ugcGeo = {}, ugcMesh = k => new T.Mesh(ugcGeo[k] || (ugcGeo[k] = partsGeo(UGC[k].d()).g), hairMat);
+const ugcGeo = {}, ugcMesh = (k, hat) => { const q = k + (hat ? '+' : ''); return new T.Mesh(ugcGeo[q] || (ugcGeo[q] = partsGeo(UGC[k].d(hat)).g), hairMat); };
 function mannequin(x, z, ry, ...ks) { // one baked mesh: a white shop dummy on a stand, wearing the goods
   const w = '#e9ebf3', p = [wC('#2b2540', 0, .1, 0, .75, .85, .2, 28), wC('#7cf5ff', 0, .21, 0, .7, .7, .03, 28), wB('#d5d8e4', -.205, .6, 0, .385, .78, .38), wB('#d5d8e4', .205, .6, 0, .385, .78, .38), wB(w, 0, 1.4, 0, .82, .76, .42), wB(w, -.56, 1.38, 0, .28, .76, .3), wB(w, .56, 1.38, 0, .28, .76, .3), wC(w, 0, 2.06, 0, .285, .285, .54, 22)];
-  for (const k of ks) for (const [g, c] of UGC[k].d()) { g.translate(0, UGC[k].s === 'back' ? .23 : 1.78, 0); p.push([g, c]); } const m = bakeParts(p); m.position.set(x, 0, z); m.rotation.y = ry; m.receiveShadow = false; props.push(m); B(x - .7, z - .7, x + .7, z + .7, .2, '#2b2540');
+  for (const k of ks) for (const [g, c] of UGC[k].d(ks.some(q => UGC[q].tight))) { g.translate(0, UGC[k].s === 'back' ? .23 : 1.78, 0); p.push([g, c]); } const m = bakeParts(p); m.position.set(x, 0, z); m.rotation.y = ry; m.receiveShadow = false; props.push(m); B(x - .7, z - .7, x + .7, z + .7, .2, '#2b2540');
 }
 function storeFront() { // the back wall of the lobby
   D(-13.6, 27.4, 13.6, 33.6, .03, '#2a2350'); L(-13.6, 27.2, 13.6, 27.4, .05, '#7cf5ff');
@@ -1279,38 +1293,38 @@ function storeFront() { // the back wall of the lobby
   ['tophat', 'crown', 'cone', 'phones', 'santa', 'antlers', 'halo'].forEach((k, i) => { const m = ugcMesh(k).clone(), up = i > 3; m.position.set(up ? -1.9 + (i - 4) * 1.9 : -2.4 + i * 1.6, (up ? 3.03 : 1.63) - (k === 'phones' ? .1 : k === 'antlers' ? .3 : k === 'halo' ? .45 : .5), 33.05); m.geometry = m.geometry.clone(); m.scale.setScalar(.95); props.push(m); });
   B(-2.6, 30.4, 2.6, 31.3, 1.05, '#3a2f70'); L(-2.64, 30.36, 2.64, 31.34, .07, '#7cf5ff', .9); D(-2.75, 30.25, 2.75, 31.45, .08, '#ffffff', 1.05); sign('Win a match, get 1 coin', 4.8, .6, 0, .5, 30.34, PI, { fg: '#ffe14a' });
   for (let i = 0; i < 10; i++) D(-3.5 + i * .7, 31.2, -2.8 + i * .7, 33.4, .1, i % 2 ? '#ffffff' : '#17a9e0', 4.75 + (i % 2) * .01);
-  mannequin(-11, 30.6, PI * 0, 'cone', 'pixels', 'jetpack'); mannequin(-6.8, 30.6, 0, 'santa', 'nose', 'pack'); mannequin(6.8, 30.6, 0, 'crown', 'cape'); mannequin(11, 30.6, 0, 'halo', 'shades', 'wings');
+  mannequin(-11, 30.6, PI * 0, 'spiky', 'pixels', 'jetpack'); mannequin(-6.8, 30.6, 0, 'pony', 'santa', 'nose', 'pack'); mannequin(6.8, 30.6, 0, 'long', 'crown', 'cape'); mannequin(11, 30.6, 0, 'rainbow', 'halo', 'shades', 'wings');
 }
 const SKINS = Array(5).fill('#eec39a'), shirts = {}; let faceMat, hairGeo, headGeo, faceGeo;
 function drawTex(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; }
 function shirtMat(team) { // checked shirt in the team colour
   return shirts[team] || (shirts[team] = new T.MeshLambertMaterial({ map: drawTex(64, 64, g => { const [a, b, c] = team ? ['#e8344c', '#a11a35', '#ff8d96'] : ['#2584ee', '#1552ab', '#8cc4ff']; g.fillStyle = a; g.fillRect(0, 0, 64, 64); g.globalAlpha = .75; g.fillStyle = b; for (let i = 0; i < 2; i++) { g.fillRect(i * 32 + 4, 0, 11, 64); g.fillRect(0, i * 32 + 4, 64, 11); } g.fillStyle = c; for (let i = 0; i < 2; i++) { g.fillRect(i * 32 + 23, 0, 3, 64); g.fillRect(0, i * 32 + 23, 64, 3); } }) }));
 }
-function baconHair() { // wavy brown strips, combed from the crown down past the ears
-  const p = [], C = ['#6a3d22', '#8a5531', '#a86e42', '#7a4828'], up = new T.Vector3(0, 1, 0), cap = new T.CylinderGeometry(.3, .325, .15, 16); cap.translate(0, .5, .01); p.push([cap, C[0]]);
+function baconHair(C = ['#6a3d22', '#8a5531', '#a86e42', '#7a4828']) { // wavy brown strips, combed from the crown down past the ears
+  const p = [], up = new T.Vector3(0, 1, 0), cap = new T.CylinderGeometry(.3, .325, .15, 16); cap.translate(0, .5, .01); p.push([cap, C[0]]);
   const strand = (a, len, w, c, lift) => {
     const pts = []; for (let i = 0; i <= 7; i++) { const t = i / 7, top = Math.min(1, t / .36), dn = Math.max(0, t - .36) / .64, r = .06 + .28 * Math.sin(top * PI / 2) + lift + Math.sin(dn * 7 + a * 3) * .022 + (dn > .8 ? .035 : 0), b = a + Math.sin(t * 9 + a * 5) * .09; pts.push(new T.Vector3(Math.sin(b) * r, .64 + lift - top * top * .1 - dn * len, Math.cos(b) * r)); }
     for (let i = 0; i < 7; i++) { const d = pts[i + 1].clone().sub(pts[i]), g = new T.BoxGeometry(w * (i === 6 ? .6 : 1), .055, d.length() + .03), o = new T.Object3D(); o.position.copy(pts[i]).addScaledVector(d, .5); o.up.copy(i < 3 ? up : new T.Vector3(Math.sin(a), .15, Math.cos(a))); o.lookAt(pts[i + 1]); o.updateMatrix(); g.applyMatrix4(o.matrix); p.push([g, c]); }
   };
-  for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * PI + .1, f = Math.cos(a); strand(a, f < -.75 ? .13 : f < -.3 ? .3 : .42, .17, C[i % 4], (i % 2) * .022); } // the face looks towards -z
+  for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * PI + .1, f = Math.cos(a); strand(a, f < -.75 ? .13 : f < -.3 ? .3 : .42, .17, C[i % C.length], (i % 2) * .022); } // the face looks towards -z
   for (const [a, l] of [[PI - .5, .17], [PI + .15, .12], [PI + .6, .2]]) strand(a, l, .16, C[2], .045);
-  return partsGeo(p).g;
+  return p;
 }
 function makeBody(team, i, ugc = []) {
   if (!hairGeo) {
-    hairGeo = baconHair(); headGeo = new T.CylinderGeometry(.285, .285, .54, 22); faceGeo = new T.CylinderGeometry(.288, .288, .54, 14, 1, true, PI - .95, 1.9);
+    hairGeo = partsGeo(baconHair()).g; headGeo = new T.CylinderGeometry(.285, .285, .54, 22); faceGeo = new T.CylinderGeometry(.288, .288, .54, 14, 1, true, PI - .95, 1.9);
     faceMat = new T.MeshLambertMaterial({ transparent: true, map: drawTex(128, 128, g => { g.fillStyle = g.strokeStyle = '#1b1614'; g.lineCap = 'round'; for (const x of [43, 85]) { g.beginPath(); g.ellipse(x, 56, 6.5, 11, 0, 0, 7); g.fill(); } g.lineWidth = 6; g.beginPath(); g.arc(64, 66, 27, .42, PI - .42); g.stroke(); g.lineWidth = 4; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(64 + s * 28, 72); g.lineTo(64 + s * 22, 79); g.stroke(); } }) });
   }
   const g = new T.Group(), skin = SKINS[0], sh = shirtMat(team), jean = team ? '#39405c' : '#33415f', shoe = '#26262c';
   const pivot = (x, y, ...p) => { const q = new T.Group(); q.position.set(x, y, 0); for (const k of p) q.add(k); g.add(q); return q; };
   const tor = pivot(0, 0, part(0, 1.17, 0, .82, .76, .42, sh), part(0, 1.43, -.2, .24, .24, .04, '#f4f2ee'), part(0, .84, 0, .84, .1, .44, '#3a2a20'), part(0, .84, -.22, .12, .09, .02, '#d9b45a'), part(0, 1.555, 0, .3, .06, .3, skin));
-  const mesh = (q, m, y) => { const o = new T.Mesh(q, m); o.position.y = y; o.castShadow = true; return o; }, hd = pivot(0, 1.55, mesh(headGeo, mat(skin), .28), mesh(faceGeo, faceMat, .28), mesh(hairGeo, hairMat, 0));
+  const mesh = (q, m, y) => { const o = new T.Mesh(q, m); o.position.y = y; o.castShadow = true; return o; }, hd = pivot(0, 1.55, mesh(headGeo, mat(skin), .28), mesh(faceGeo, faceMat, .28), ...(ugc.some(k => UGC[k].s === 'hair') ? [] : [mesh(hairGeo, hairMat, 0)]));
   const leg = x => pivot(x, .8, part(0, -.32, 0, .385, .66, .38, jean), part(0, -.72, -.02, .4, .16, .44, shoe)), lL = leg(-.205), rL = leg(.205);
   const up = new T.Group(); up.position.y = 1.42; g.add(up);
   const arm = (x, rx, rz) => { const q = new T.Group(); q.position.set(x, 0, 0); q.rotation.set(rx, 0, rz, 'ZYX'); q.add(part(0, -.14, 0, .3, .36, .32, sh), part(0, -.47, 0, .28, .32, .3, skin)); up.add(q); return q; };
   const aR = arm(.54, 1.45, -.22), aL = arm(-.54, 1.4, .5); const hand = new T.Group(); hand.position.set(.34, .02, -.72); hand.scale.setScalar(1.35); up.add(hand);
   for (const o of [...tor.children.slice(1), ...hd.children.slice(1), ...lL.children.slice(1), ...rL.children.slice(1)]) o.castShadow = false; // the big parts are enough for the shadow
-  for (const k of ugc) (UGC[k].s === 'back' ? tor : hd).add(ugcMesh(k));
+  { const hat = ugc.some(k => UGC[k].tight); for (const k of ugc) (UGC[k].s === 'back' ? tor : hd).add(ugcMesh(k, hat)); }
   return { g, tor, hd, lL, rL, up, hand, aR, aL };
 }
 const hairMat = new T.MeshLambertMaterial({ vertexColors: true });
@@ -1933,7 +1947,7 @@ $('#back').addEventListener('click', toHub);
 const owns = (w, k) => (S.skins[w] || []).includes(k), thumbs = {}; let curW = S.w0;
 const tScene = new T.Scene(), tCam = new T.PerspectiveCamera(26, 2, .01, 20); tScene.background = new T.Color(); tScene.add(new T.HemisphereLight(0xffffff, 0x9999bb, 2.4)); { const l = new T.DirectionalLight(0xffffff, 2); l.position.set(-3, 4, -1); tScene.add(l); }
 function thumb(id, k) { // draw the weapon off to one side of the game canvas and copy the picture
-  const key = id + ':' + k; if (thumbs[key]) return thumbs[key]; if (blocky) setBlocky(false); const m = model(id, k), tall = ['katana', 'maul', 'knife'].includes(id), pr = ren.getPixelRatio(), w = 240, h = 120, c = document.createElement('canvas'); c.width = w; c.height = h; tScene.background.set(k ? RAR[FIN[k].r][1] : '#9aa0b0').lerp(new T.Color('#ffffff'), .55);
+  const key = id + ':' + k; if (thumbs[key]) return thumbs[key]; const m = model(id, k), tall = ['katana', 'maul', 'knife'].includes(id), pr = ren.getPixelRatio(), w = 240, h = 120, c = document.createElement('canvas'); c.width = w; c.height = h; tScene.background.set(k ? RAR[FIN[k].r][1] : '#9aa0b0').lerp(new T.Color('#ffffff'), .55);
   if (tall) m.rotation.x = -1.2; tScene.add(m); m.updateMatrixWorld(true); const b = new T.Box3().setFromObject(m.children[0]), o = b.getCenter(new T.Vector3()), s = b.getSize(new T.Vector3()), d = Math.max(s.z / 2, s.y) * 2.75 + .1; tCam.position.set(o.x - d, o.y + d * .22, o.z - d * .16); if (id === 'medkit') { const e = Math.max(s.x / 2, s.y) * 2.5 + .08; tCam.position.set(o.x - e * .3, o.y + e * .35, o.z + e); } tCam.lookAt(o);
   const vw = w / pr, vh = h / pr; ren.setScissorTest(true); ren.setViewport(0, 0, vw, vh); ren.setScissor(0, 0, vw, vh); ren.clear(); ren.render(tScene, tCam); c.getContext('2d').drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h); ren.setScissorTest(false); ren.setViewport(0, 0, innerWidth, innerHeight); tScene.remove(m); return thumbs[key] = c.toDataURL();
 }
@@ -2024,17 +2038,18 @@ function endExtras(won, res) {
 /* ---------- the UGC store ---------- */
 let ugcSel = ''; const ugcPic = {};
 function ugcThumb(k) {
-  if (ugcPic[k]) return ugcPic[k]; if (blocky) setBlocky(false); const back = UGC[k].s === 'back', b = makeBody(0, 0, [k]), pr = ren.getPixelRatio(), n = 200, c = document.createElement('canvas'); c.width = c.height = n; b.up.visible = false; tScene.background.set('#bfe9ff'); tScene.add(b.g);
-  tCam.aspect = 1; tCam.updateProjectionMatrix(); const y = back ? 1.2 : 2; tCam.position.set(back ? 1.7 : -1.35, y + .5, back ? 4.2 : -3.1); if (UGC[k].s === 'face') tCam.position.set(-.8, y - .05, -2.2); tCam.lookAt(0, UGC[k].s === 'face' ? 1.86 : y, 0); b.g.updateMatrixWorld(true);
+  if (ugcPic[k]) return ugcPic[k]; const back = UGC[k].s === 'back', b = makeBody(0, 0, [k]), pr = ren.getPixelRatio(), n = 200, c = document.createElement('canvas'); c.width = c.height = n; b.up.visible = false; tScene.background.set('#bfe9ff'); tScene.add(b.g);
+  tCam.aspect = 1; tCam.updateProjectionMatrix(); const y = back ? 1.2 : 2; tCam.position.set(back ? 1.7 : -1.35, y + .5, back ? 4.2 : -3.1); if (UGC[k].s === 'hair') tCam.position.set(-2.5, 2.5, -2.3); if (UGC[k].s === 'face') tCam.position.set(-.8, y - .05, -2.2); tCam.lookAt(0, UGC[k].s === 'face' ? 1.86 : y, 0); b.g.updateMatrixWorld(true);
   ren.setScissorTest(true); ren.setViewport(0, 0, n / pr, n / pr); ren.setScissor(0, 0, n / pr, n / pr); ren.clear(); ren.render(tScene, tCam); c.getContext('2d').drawImage(canvas, 0, canvas.height - n, n, n, 0, 0, n, n); ren.setScissorTest(false); ren.setViewport(0, 0, innerWidth, innerHeight); tScene.remove(b.g); tCam.aspect = 2; tCam.updateProjectionMatrix(); return ugcPic[k] = c.toDataURL();
 }
 const heroUgc = () => pane === 'store' && ugcSel ? Object.values({ ...S.on, [UGC[ugcSel].s]: ugcSel }) : wearing();
+const mine = k => k === 'bacon' || S.ugc.includes(k), worn = k => (S.on[UGC[k].s] || (UGC[k].s === 'hair' ? 'bacon' : '')) === k;
 function drawStore() {
-  $('#shelves').innerHTML = Object.entries(SLOTS3).map(([s, n]) => `<h2>${n}</h2><div class="tiles ugc">${Object.entries(UGC).filter(([, u]) => u.s === s).map(([k, u]) => `<button data-ugc="${k}" aria-pressed="${ugcSel === k}" class="${S.on[s] === k ? 'worn' : ''}"><img alt="" src="${ugcThumb(k)}">${u.n}<span>${S.on[s] === k ? 'Wearing' : S.ugc.includes(k) ? 'Yours' : COIN + u.p}</span></button>`).join('')}</div>`).join(''); drawHub(); sync();
+  $('#shelves').innerHTML = Object.entries(SLOTS3).map(([s, n]) => `<h2>${n}</h2><div class="tiles ugc">${Object.entries(UGC).filter(([, u]) => u.s === s).map(([k, u]) => `<button data-ugc="${k}" aria-pressed="${ugcSel === k}" class="${worn(k) ? 'worn' : ''}"><img alt="" src="${ugcThumb(k)}">${u.n}<span>${worn(k) ? 'Wearing' : mine(k) ? 'Yours' : COIN + u.p}</span></button>`).join('')}</div>`).join(''); drawHub(); sync();
 }
-function storeButton(g) { const u = UGC[ugcSel]; g.disabled = false; if (!u) { g.textContent = 'Pick an item'; g.disabled = true; } else if (S.on[u.s] === ugcSel) g.textContent = 'Take it off'; else if (S.ugc.includes(ugcSel)) g.textContent = 'Wear it'; else if (S.coins < u.p) { g.textContent = `You need ${coinWord(u.p - S.coins).replace(' ', ' more ')}`; g.disabled = true; } else g.textContent = `Buy for ${coinWord(u.p)}`; }
+function storeButton(g) { const u = UGC[ugcSel]; g.disabled = false; if (!u) { g.textContent = 'Pick an item'; g.disabled = true; } else if (worn(ugcSel)) { g.textContent = ugcSel === 'bacon' ? 'You are wearing it' : u.s === 'hair' ? 'Back to bacon hair' : 'Take it off'; g.disabled = ugcSel === 'bacon'; } else if (mine(ugcSel)) g.textContent = 'Wear it'; else if (S.coins < u.p) { g.textContent = `You need ${coinWord(u.p - S.coins).replace(' ', ' more ')}`; g.disabled = true; } else g.textContent = `Buy for ${coinWord(u.p)}`; }
 function storeGo() {
-  const k = ugcSel, u = UGC[k]; if (!u) return; if (S.on[u.s] === k) { delete S.on[u.s]; ugcSel = ''; sfx('rack', .3); } else { if (!S.ugc.includes(k)) { if (S.coins < u.p) return; S.coins -= u.p; S.ugc.push(k); [523, 659, 784, 1046].forEach((q, i) => tone(q, q, .18, .22, 'triangle', null, i * .07)); } else sfx('rack', .3); S.on[u.s] = k; } save(); drawStore(); showcase();
+  const k = ugcSel, u = UGC[k]; if (!u) return; if (k === 'bacon' || worn(k)) { delete S.on[u.s]; ugcSel = ''; sfx('rack', .3); } else { if (!S.ugc.includes(k)) { if (S.coins < u.p) return; S.coins -= u.p; S.ugc.push(k); [523, 659, 784, 1046].forEach((q, i) => tone(q, q, .18, .22, 'triangle', null, i * .07)); } else sfx('rack', .3); S.on[u.s] = k; } save(); drawStore(); showcase();
 }
 $('#shelves').addEventListener('click', e => { const b = e.target.closest('[data-ugc]'); if (!b) return; initAudio(); tone(600, 800, .05, .12, 'triangle'); ugcSel = ugcSel === b.dataset.ugc ? '' : b.dataset.ugc; for (const q of $$('[data-ugc]')) q.setAttribute('aria-pressed', q.dataset.ugc === ugcSel); sync(); showcase(); });
 for (const b of $$('#hubbar button')) b.innerHTML = ICON[b.dataset.hub] + `<span>${b.textContent}</span>`;
@@ -2049,15 +2064,13 @@ function step(dt) {
 const STEPS = [[1.15, 1], [1, 0], [.75, 0]]; let tick = 0; // pixels per screen point, shadows on or off
 function setGfx(n) { gfx = n; const [q, sh] = n ? STEPS[n - 1] : [small ? 1.5 : 2, 1]; quality = Math.min(DPR, q); sun.castShadow = !!sh; ren.setPixelRatio(quality); resize(); if (blocky) setBlocky(true); }
 function pickGfx() { slow = 0; setGfx(S.gfx === 'fast' ? 2 : 0); }
-let blocky = false; // the Pixel sniper's scope: the world in big squares, with a scope drawn on the same grid
+let blocky = false; // the Pixel sniper's scope: a sharp view inside a border made of big squares
 function setBlocky(on) {
-  blocky = on; canvas.style.imageRendering = on ? 'pixelated' : ''; $('#scope').classList.toggle('px', on); if (!on) { ren.setPixelRatio(quality); return; }
+  blocky = on; $('#scope').classList.toggle('px', on); if (!on) return;
   const b = Math.max(3, Math.round(innerHeight / 150)), odd = n => Math.ceil(n / b) + (Math.ceil(n / b) + 1) % 2, w = odd(innerWidth), h = odd(innerHeight), c = $('#pxs'), g = c.getContext('2d'), X = w >> 1, Y = h >> 1, R = Math.floor(Math.min(innerWidth, innerHeight) * .37 / b);
-  ren.setPixelRatio(1 / b); c.width = w; c.height = h; c.style.width = w * b + 'px'; c.style.height = h * b + 'px'; g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+  c.width = w; c.height = h; c.style.width = w * b + 'px'; c.style.height = h * b + 'px'; g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
   for (let y = -R; y <= R; y++) { const q = Math.floor(Math.sqrt((R + .5) * (R + .5) - y * y)); g.fillStyle = '#2f6b1f'; g.fillRect(X - q - 2, Y + y, q * 2 + 5, 1); } g.fillStyle = '#2f6b1f'; { const q = Math.floor(R * .22); g.fillRect(X - q, Y - R - 2, q * 2 + 1, 2); g.fillRect(X - q, Y + R + 1, q * 2 + 1, 2); }
   for (let y = -R; y <= R; y++) { const q = Math.floor(Math.sqrt((R + .5) * (R + .5) - y * y)); g.clearRect(X - q, Y + y, q * 2 + 1, 1); }
-  g.fillStyle = '#000'; const G = 4, L = Math.floor(R * .45); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let i = G; i <= R; i++) { const t = i > L ? 1 : 0; g.fillRect(X + dx * i - (dy ? t : 0), Y + dy * i - (dx ? t : 0), dy ? 1 + t * 2 : 1, dx ? 1 + t * 2 : 1); }
-  g.fillStyle = '#7dff4a'; g.fillRect(X, Y, 1, 1);
 }
 addEventListener('resize', () => { if (blocky) setBlocky(true); });
 function frame(now) {
