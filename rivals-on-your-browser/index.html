@@ -87,6 +87,7 @@ body.range .pips{display:none}body:not(.range) #touch [data-k=drill]{display:non
 #dir i{position:absolute;left:-55px;top:-150px;width:110px;height:26px;border-radius:55px 55px 0 0/26px 26px 0 0;background:var(--red);clip-path:polygon(0 100%,50% 0,100% 100%,50% 55%)}
 #hurt{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse,#f000 45%,#ff1c3ccc)}
 #scope{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at center,#0000 0 36vmin,#000 36.4vmin)}
+#pxs{display:none}#scope.px{background:none}#scope.px::before,#scope.px::after{display:none}#scope.px #pxs{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);image-rendering:pixelated}
 #scope::before,#scope::after{content:'';position:absolute;background:#000}
 #scope::before{left:50%;top:0;bottom:0;width:2px;margin-left:-1px}#scope::after{top:50%;left:0;right:0;height:2px;margin-top:-1px}
 .dn{position:absolute;left:0;top:0;font-size:24px;will-change:transform}
@@ -152,7 +153,7 @@ body.touch #hud{z-index:4}body.touch #feed{top:130px;font-size:13px}
 <body>
 <canvas id="c"></canvas>
 
-<div id="scope" hidden></div>
+<div id="scope" hidden><canvas id="pxs"></canvas></div>
 <div id="hud" hidden>
   <div id="hurt"></div>
   <div id="x"><i></i><i></i><i></i><i></i><i></i></div>
@@ -567,7 +568,7 @@ function sfx(id, gain, at, delay = 0) { // far shots lose their crack and arrive
   if (AC.createStereoPanner) { const p = AC.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(master); } else g.connect(master); s.start(t);
 }
 const LOUD = { rifle: .62, burst: .6, uzi: .5, pistol: .6, revolver: .8, shotgun: .9, sniper: .95, rocket: .8 };
-function gunSound(id, at, sk) { sfx(own(sk, '_f') || id, LOUD[id] * vol(sk), at); const k = at ? .4 : .5; if (id === 'shotgun') sfx(own(sk, '_a') || 'pump', k, at, .32); if (id === 'sniper') sfx(own(sk, '_a') || 'bolt', k, at, .45); }
+function gunSound(id, at, sk) { sfx(own(sk, '_f') || id, LOUD[id] * vol(sk), at); const k = at ? .4 : .5; if (id === 'shotgun') sfx(own(sk, '_a') || 'pump', k, at, .32); if (id === 'sniper') sfx(own(sk, '_a') || 'bolt', k, at, sk === 'pixel' ? .74 : .45); }
 function reloadSound(id, len, sk) {
   if (own(sk, '_r')) { const r = sk + '_r'; if (id === 'shotgun') { for (let i = 0; i < (sk === 'hyper' ? 1 : 4); i++) sfx(r, .5, null, len * (.1 + i * .17)); sfx(own(sk, '_a') || 'pump', .55, null, len * .8); } else { sfx(r, .55, null, len * .12); sfx(own(sk, '_a') || own(sk, '_e') || 'rack', .45, null, len * .7); } return; }
   if (id === 'shotgun') { for (let i = 0; i < 4; i++) sfx('shell', .5, null, len * (.12 + i * .16)); sfx('pump', .55, null, len * .8); }
@@ -738,11 +739,15 @@ const crunch = (at, g = 1, lp = 5200) => runs(9, i => nz(at + i * .013 + Math.ra
 const flap = (at, g = .6, lp = 6500) => [nz(at, .007, g, 1300, lp, .0015), nz(at + .011, .012, g * .5, 2200, lp + 2500, .004)], bills = (at, n, gap, g = .6) => runs(n, i => flap(at + i * gap + Math.random() * gap * .6, g * (.6 + Math.random() * .5))); // one banknote, a handful of them
 const blub = (at, g = 1, f = 300) => vo(at, .05 + Math.random() * .04, g, t => f + f * 11 * t, 1.3, 'sine', .006), dark = (at, len, g, f = 73) => [1, 1.5, 2.01, 2.98].map((k, i) => fxl(at, len, g / (i + 1), dt => { let p = 0; return t => { p += f * k * (1 + .004 * Math.sin(t * (9 + i * 3))) * dt; return Math.sin(p * 2 * PI) * Math.min(1, t / .05) * Math.exp(-t * 3 / len) * Math.min(1, (len - t) / .1); }; })); // bubbles; a low echo that hangs in the air
 const stroke = (at, len, g = 1) => air(at, len, g, t => 900 + 900 * Math.sin(PI * t / len), .9, t => Math.sin(PI * t / len)), munch = (at, n = 3, g = .8) => runs(n, i => [air(at + i * .17, .12, g, t => 480 + 700 * Math.sin(PI * t / .12), .6, t => Math.sin(PI * t / .12)), nz(at + .02 + i * .17, .009, g * .4, 500, 2600)]), gulp = (at, g = .9) => vo(at, .13, g, t => 250 - 900 * t, 1.5, 'sine', .02);
+const lag = (at, len, g, mk, cuts) => fxl(at, len, g, dt => { // the game freezing: a few pieces of the sound get stuck and repeat, with a tiny gap between, in coarse old-computer steps
+  const f = mk(dt), raw = Array.from({ length: Math.ceil(1 / dt) }, (_, i) => f(i * dt)), HOLD = 1 / 5500; let c = 0, from = 0;
+  return t => { while (c < cuts.length && t - from >= cuts[c][1]) { from += cuts[c][1]; c++; } if (c >= cuts.length) return 0; const [a, d] = cuts[c], u = t - from; if (d - u < .014) return 0; return Math.round((raw[Math.floor(Math.floor((a + u) / HOLD) * HOLD / dt)] || 0) * 7) / 7; };
+});
 const jingle = (at, g, n = 6) => runs(n, i => bell(at + i * .035 + Math.random() * .02, g * (.6 + Math.random() * .4), 2600 + Math.random() * 2600, .22));
 Object.assign(BANK, {
   // sniper
   key_f: [2.6, 3.6, [...shot(2.2, 1.9, 5000, .055, 2.1, 112, .15, .45, .6), ...dark(.03, 2.5, 1.1, 69), air(.05, 1.6, .5, slide(900, 160, .5), .3), mt(0, .6, 1100, .05)]], key_a: [.75, 2, [mt(0, .7, 1700, .03), mt(.16, .5, 2300, .02), mt(.21, .5, 2300, .02), mt(.4, 1, 760, .06), sn(.4, .05, .8, 210, 120), ...dark(.4, .34, .4, 110)]], key_r: [1, 2, [...jingle(0, .4, 7), mt(.45, 1, 760, .06), ...dark(.45, .5, .6, 82)]], key_e: [.9, 2, [...jingle(0, .4, 6), ...dark(.2, .65, .6, 82)]],
-  pixel_f: [.6, 3, [vo(0, .34, 1.1, t => 1500 * Math.pow(.5, Math.floor(t / .028) * .55), 3, 'square'), fxl(0, .5, 1.3, dt => { let k = -1, v = 0; return t => { const n = Math.floor(t * (9000 * Math.exp(-t * 7) + 500)); if (n !== k) { k = n; v = Math.random() < .5 ? -.8 : .8; } return v * Math.exp(-t * 8); }; }), vo(0, .16, 1.2, slide(160, 50, .05), 3, 'square')]], pixel_a: [.34, 2, [vo(0, .06, .7, 392, 1, 'square'), vo(.08, .06, .7, 523, 1, 'square'), vo(.18, .12, .7, 784, 2, 'square')]], pixel_r: [.5, 2, runs(5, i => vo(i * .075, .07 + (i === 4 ? .1 : 0), .7, [330, 392, 494, 587, 988][i], 1.4, 'square'))], pixel_e: [.34, 2, [vo(0, .08, .7, 988, 1, 'square'), vo(.08, .24, .7, 1319, 3, 'square')]],
+  pixel_f: [1.05, 1.8, [lag(0, 1, 1.5, dt => { let p = 0, q = 0, n = 0, k = -1; return t => { p += (30 + 150 * Math.exp(-t / .07)) * dt; q += (62 + 330 * Math.exp(-t / .035)) * dt; const c = Math.floor(t * (5200 * Math.exp(-t * 6) + 420)); if (c !== k) { k = c; n = Math.random() * 2 - 1; } return (WAVE.square(p % 1) * 1.5 * Math.exp(-t * 3.2) + WAVE.square(q % 1) * .7 * Math.exp(-t * 7) + n * (1.3 * Math.exp(-t * 16) + .4 * Math.exp(-t * 4))) * Math.min(1, t / .001); }; }, [[0, .11], [.05, .05], [.05, .05], [.05, .05], [.11, .1], [.16, .065], [.16, .065], [.22, .07], [.24, .3]])]], pixel_a: [.5, 1, [lag(0, .46, 1, dt => { let p = 0; return t => { p += (t < .06 ? 150 : t < .12 ? 105 : 78) * dt; return WAVE.square(p % 1) * Math.exp(-(t % .06) * 16); }; }, [[0, .06], [0, .06], [.06, .06], [.06, .06], [.12, .16]])]], pixel_r: [1, 1, [lag(0, .95, 1, dt => { let p = 0; return t => { p += [82, 98, 110, 147][Math.min(3, Math.floor(t / .09))] * dt; return WAVE.square(p % 1) * Math.exp(-(t % .09) * 9); }; }, [[0, .09], [.045, .045], [.09, .09], [.135, .045], [.135, .045], [.18, .09], [.225, .045], [.225, .045], [.27, .09], [.27, .16]])]], pixel_e: [.55, 1, [lag(0, .5, 1, dt => { let p = 0; return t => { p += (t < .08 ? 98 : 147) * dt; return WAVE.square(p % 1) * Math.exp(-(t % .08) * 8); }; }, [[0, .08], [.03, .05], [.03, .05], [.08, .08], [.1, .06], [.08, .12]])]],
   hole_f: [1.3, 1.7, [sn(0, .16, 1.3, 88, 40), air(0, .5, .5, slide(700, 140, .1), .7), vo(.02, 1.2, .5, t => 146 - 22 * t, 3.4, 'sine', .05), vo(.02, 1.2, .3, t => 220 - 40 * t, 3.4, 'sine', .08)]], hole_a: [.6, 1.4, [air(0, .55, .6, t => 260 + 500 * t, .6, t => Math.sin(PI * t / .55)), vo(0, .55, .3, t => 110 + 60 * t, 1.6, 'sine', .15)]], hole_r: [1.1, 1.4, [vo(0, 1.05, .5, t => 98 + 7 * Math.sin(t * 9), 1, 'sine', .3), vo(0, 1.05, .35, t => 147 + 9 * Math.sin(t * 7), 1, 'sine', .3), air(0, 1.05, .5, t => 280 + 260 * (1 + Math.sin(t * 6)), .5, t => Math.sin(PI * t / 1.05))]], hole_e: [.8, 1.4, [vo(0, .75, .6, t => 92 + 40 * t, 1.6, 'sine', .2), air(0, .7, .4, t => 240 + 600 * t, .6, t => Math.sin(PI * t / .7))]],
   // assault rifle
   aug_f: [.42, 3.4, [nz(0, .003, .5, 900, 5000, .0003), nz(0, .03, 1.7, 90, 1050), sn(0, .075, 2.1, 150, 46), nz(.01, .06, .6, 70, 700, .006), mt(.04, .22, 1500, .014), mt(.066, .16, 1100, .014)]], aug_r: [.5, 1.8, [mt(0, .6, 1500), nz(.02, .07, .3, 700, 3400, .01), mt(.3, .9, 900, .045), mt(.315, .4, 1900)]], aug_e: [.4, 1.8, [mt(0, .6, 1800), nz(.02, .08, .3, 900, 4000, .02), mt(.17, .9, 1200, .035)]],
@@ -764,7 +769,7 @@ Object.assign(BANK, {
   laptop_e: [.5, 2, [nz(0, .06, .5, 300, 2200, .03), mt(.13, .5, 1300, .012), sn(.13, .03, .5, 180, 110)]], laptop_u: [1.5, 2, [...runs(12, i => keyTap(i * .078 + Math.random() * .03, .6)), ...keyTap(1, 1.1), mt(1.2, .6, 2100, .012), nz(1.21, .012, .5, 900, 5200), mt(1.25, .8, 1500, .02)]],
   glorious_e: [.8, 2, [mt(0, .8, 1300, .035), nz(.01, .08, .4, 500, 3000, .03), ...bell(.12, .25, 1046, .5), ...bell(.18, .2, 1568, .5)]], glorious_u: [1.5, 2, [mt(0, .8, 1300, .035), ...runs(4, i => air(.14 + i * .2, .17, .7, t => 1500 + 4200 * t, .7, t => Math.sin(PI * t / .17))), nz(.98, .03, .7, 1200, 7000, .01), ...[784, 1046, 1568].flatMap((f, i) => bell(1 + i * .06, .25, f, .45))]],
 });
-const VOL = { water: .85, money: .9, laptop: .6, kitty: .7, balloon: .95, pixel: .75, hole: .5, keyzi: .85 }, own = (k, p) => k && BANK[k + p] ? k + p : 0, vol = k => VOL[k] || 1; // the research says the laptop and the cat are the quiet ones
+const VOL = { water: .85, money: .9, laptop: .6, kitty: .7, balloon: .95, pixel: 1, hole: .5, keyzi: .85 }, own = (k, p) => k && BANK[k + p] ? k + p : 0, vol = k => VOL[k] || 1; // the research says the laptop and the cat are the quiet ones
 function skinHello(k, delay = 0) { sfx(own(k, '_f') || own(k, '_u'), .5 * vol(k), null, delay); } // what a skin sounds like, in the menus
 function warmSkins(l) { const q = [...new Set(l.filter(Boolean))].flatMap(k => ['_f', '_a', '_r', '_e', '_u'].map(p => own(k, p)).filter(Boolean)).filter(i => !sounds[i]), go = () => { if (q.length && AC) { sfxOf(q.shift()); setTimeout(go, 15); } }; go(); }
 /* ---------- lobby music ---------- */
@@ -1921,8 +1926,19 @@ function step(dt) {
   runShots(dt); netFlush(dt); if (state === 'hub') hubTick(dt); doorways();
 }
 const STEPS = [[1.15, 1], [1, 0], [.75, 0]]; let tick = 0; // pixels per screen point, shadows on or off
-function setGfx(n) { gfx = n; const [q, sh] = n ? STEPS[n - 1] : [small ? 1.5 : 2, 1]; quality = Math.min(DPR, q); sun.castShadow = !!sh; ren.setPixelRatio(quality); resize(); }
+function setGfx(n) { gfx = n; const [q, sh] = n ? STEPS[n - 1] : [small ? 1.5 : 2, 1]; quality = Math.min(DPR, q); sun.castShadow = !!sh; ren.setPixelRatio(quality); resize(); if (blocky) setBlocky(true); }
 function pickGfx() { slow = 0; setGfx(S.gfx === 'fast' ? 2 : 0); }
+let blocky = false; // the Pixel sniper's scope: the world in big squares, with a scope drawn on the same grid
+function setBlocky(on) {
+  blocky = on; canvas.style.imageRendering = on ? 'pixelated' : ''; $('#scope').classList.toggle('px', on); if (!on) { ren.setPixelRatio(quality); return; }
+  const b = Math.max(3, Math.round(innerHeight / 150)), odd = n => Math.ceil(n / b) + (Math.ceil(n / b) + 1) % 2, w = odd(innerWidth), h = odd(innerHeight), c = $('#pxs'), g = c.getContext('2d'), X = w >> 1, Y = h >> 1, R = Math.floor(Math.min(innerWidth, innerHeight) * .37 / b);
+  ren.setPixelRatio(1 / b); c.width = w; c.height = h; c.style.width = w * b + 'px'; c.style.height = h * b + 'px'; g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+  for (let y = -R; y <= R; y++) { const q = Math.floor(Math.sqrt((R + .5) * (R + .5) - y * y)); g.fillStyle = '#2f6b1f'; g.fillRect(X - q - 2, Y + y, q * 2 + 5, 1); } g.fillStyle = '#2f6b1f'; { const q = Math.floor(R * .22); g.fillRect(X - q, Y - R - 2, q * 2 + 1, 2); g.fillRect(X - q, Y + R + 1, q * 2 + 1, 2); }
+  for (let y = -R; y <= R; y++) { const q = Math.floor(Math.sqrt((R + .5) * (R + .5) - y * y)); g.clearRect(X - q, Y + y, q * 2 + 1, 1); }
+  g.fillStyle = '#000'; const G = 4, L = Math.floor(R * .45); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let i = G; i <= R; i++) { const t = i > L ? 1 : 0; g.fillRect(X + dx * i - (dy ? t : 0), Y + dy * i - (dx ? t : 0), dy ? 1 + t * 2 : 1, dx ? 1 + t * 2 : 1); }
+  g.fillStyle = '#7dff4a'; g.fillRect(X, Y, 1, 1);
+}
+addEventListener('resize', () => { if (blocky) setBlocky(true); });
 function frame(now) {
   requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; let dt = clamp(raw, 0, .1);
   if (S.gfx === 'auto' && raw < 1 && !document.hidden) { // simplify the picture quickly if frames come late: fewer pixels, then no shadows, then fewer pixels again
@@ -1934,6 +1950,7 @@ function frame(now) {
   if (run) { const n = Math.ceil(dt / .017); for (let i = 0; i < n && running(); i++) step(dt / n); }
   if (run || state === 'menu') { runBits(dt); for (const r of tracers) if (r.t > 0) { r.t -= dt; r.m.material.opacity = Math.max(0, r.t / r.l); r.m.visible = r.t > 0; } for (const b of booms) if (b.t > 0) { b.t -= dt * 3.2; b.m.scale.setScalar(b.r * (1 - Math.pow(Math.max(0, b.t), 3))); b.m.material.opacity = Math.max(0, b.t) * .85; b.m.visible = b.t > 0; } flash.intensity *= Math.exp(-16 * dt); }
   portalMat.opacity = .34 + (calm ? 0 : Math.sin(now / 500) * .08); if (state === 'menu') menuView(now / 1000); else if (state === 'hub') { hubCam(); cam.updateMatrixWorld(); } else if (run && state !== 'end') { camera(dt); cam.updateMatrixWorld(); hudFrame(dt); }
+  { const on = scoped && P.alive && P.g[P.slot].sk === 'pixel'; if (on !== blocky) setBlocky(on); }
   xmasTick(now); sky.position.copy(cam.position); ren.clear(); ren.render(scene, cam); if (state !== 'menu' && state !== 'hub' && P.alive && view.visible) { ren.clearDepth(); ren.render(vscene, vcam); }
 }
 // browsers stop drawing hidden tabs, so keep an online match ticking there
