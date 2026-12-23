@@ -45,9 +45,12 @@ void runTest(App *app);
     [NSApp activateIgnoringOtherApps:YES];
     [self openGame:nil];
 #ifdef TEST
-    dispatch_async(dispatch_get_main_queue(), ^{ runTest(self); });
+    [self performSelector:@selector(startTest) withObject:nil afterDelay:0.5];
 #endif
 }
+#ifdef TEST
+- (void)startTest { runTest(self); }
+#endif
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender { return YES; }
 
 - (void)openGame:(id)sender {

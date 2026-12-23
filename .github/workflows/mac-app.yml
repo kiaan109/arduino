@@ -21,5 +21,6 @@ jobs:
           cp -R "$A" $RUNNER_TEMP/Test.app; clang -fobjc-arc -fmodules -O1 -mmacosx-version-min=12.3 test.m -framework Cocoa -framework WebKit -o $RUNNER_TEMP/Test.app/Contents/MacOS/Rivals 2> t.log || { grep error t.log | head -8 | sed 's/^/::error::/'; exit 1; }; codesign --force -s - $RUNNER_TEMP/Test.app
       - name: Play inside the app
         run: |
-          for n in 1 2; do perl -e 'alarm 80; exec @ARGV' $RUNNER_TEMP/Test.app/Contents/MacOS/Rivals > r.txt 2>&1 || echo "RESULT ended with $?" >> r.txt; echo "::notice::start $n %0A$(grep RESULT r.txt | tr '\n' '~' | sed 's/~/%0A/g')"; done
+          echo "::notice::website answers $(curl -s -o /dev/null -w '%{http_code} in %{time_total}s' https://rihaanshah2015-hub.github.io/rivals-on-your-browser/)"
+          for n in online copy again; do if [ $n = online ]; then unset COPY; else export COPY=1; fi; perl -e 'alarm 80; exec @ARGV' $RUNNER_TEMP/Test.app/Contents/MacOS/Rivals > r.txt 2>&1 || echo "RESULT ended with $?" >> r.txt; echo "::notice::start $n %0A$(grep RESULT r.txt | tr '\n' '~' | sed 's/~/%0A/g')"; done
           $RUNNER_TEMP/dd/Build/Products/Release/Rivals.app/Contents/MacOS/Rivals & P=$!; sleep 6; kill -0 $P && echo "::notice::the real app stays open"; kill $P
