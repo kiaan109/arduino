@@ -16,11 +16,14 @@ jobs:
         run: |
           set -o pipefail
           cd rivals-on-your-browser/mac-app
-          for c in Debug Release; do xcodebuild -project Rivals/Rivals.xcodeproj -scheme Rivals -configuration $c -derivedDataPath $RUNNER_TEMP/dd build > b.log 2>&1 || { grep -E "error|FAILED" b.log | head -8 | sed 's/^/::error::/'; exit 1; }; echo "::notice::$c built, warnings: $(grep -c 'warning:' b.log)"; done
+          for c in Debug Release; do xcodebuild -project Rivals/Rivals.xcodeproj -scheme Rivals -configuration $c -derivedDataPath $RUNNER_TEMP/dd ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO build > b.log 2>&1 || { grep -E "error|FAILED" b.log | head -8 | sed 's/^/::error::/'; exit 1; }; echo "::notice::$c built, warnings: $(grep -c 'warning:' b.log)"; done
           A=$RUNNER_TEMP/dd/Build/Products/Release/Rivals.app; codesign --verify --strict --deep "$A"; echo "::notice::$(sw_vers -productVersion), $(xcodebuild -version | head -1), $(lipo -archs "$A/Contents/MacOS/Rivals"), $(ls "$A/Contents/Resources" | tr '\n' ' ')"
+          ditto -c -k --keepParent "$A" $RUNNER_TEMP/Rivals-Mac.zip; echo "::notice::ZIP $(shasum -a 256 $RUNNER_TEMP/Rivals-Mac.zip | cut -c1-64) $(stat -f %z $RUNNER_TEMP/Rivals-Mac.zip)"
           cp -R "$A" $RUNNER_TEMP/Test.app; clang -fobjc-arc -fmodules -O1 -mmacosx-version-min=12.3 test.m -framework Cocoa -framework WebKit -o $RUNNER_TEMP/Test.app/Contents/MacOS/Rivals 2> t.log || { grep error t.log | head -8 | sed 's/^/::error::/'; exit 1; }; codesign --force -s - $RUNNER_TEMP/Test.app
       - name: Play inside the app
         run: |
           echo "::notice::website answers $(curl -s -o /dev/null -w '%{http_code} in %{time_total}s' https://rihaanshah2015-hub.github.io/rivals-on-your-browser/)"
           export NOGL=$PWD/rivals-on-your-browser/mac-app/test-nogl.js; for n in online copy again; do if [ $n = online ]; then unset COPY; else export COPY=1; fi; perl -e 'alarm 80; exec @ARGV' $RUNNER_TEMP/Test.app/Contents/MacOS/Rivals > r.txt 2>&1 || echo "RESULT ended with $?" >> r.txt; echo "::notice::start $n %0A$(grep RESULT r.txt | tr '\n' '~' | sed 's/~/%0A/g')"; done
           $RUNNER_TEMP/dd/Build/Products/Release/Rivals.app/Contents/MacOS/Rivals & P=$!; sleep 6; kill -0 $P && echo "::notice::the real app stays open"; kill $P
+      - uses: actions/upload-artifact@v4
+        with: { name: Rivals-Mac, path: '${{ runner.temp }}/Rivals-Mac.zip', retention-days: 5 }
