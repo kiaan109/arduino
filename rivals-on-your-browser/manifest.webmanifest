@@ -1,0 +1,12 @@
+{
+  "name": "Rivals on your browser",
+  "short_name": "Rivals",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#15131c",
+  "theme_color": "#15131c",
+  "icons": [{ "src": "icon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }]
+}
