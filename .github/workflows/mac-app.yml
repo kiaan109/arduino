@@ -1,8 +1,5 @@
 name: Mac app
-on:
-  push:
-    branches: [claude/gracious-shannon-ggy7f7]
-    paths: ['rivals-on-your-browser/mac-app/**', '.github/workflows/mac-app.yml']
+on: workflow_dispatch # only when someone starts it by hand
 permissions:
   contents: write
 concurrency: { group: mac-app, cancel-in-progress: true }
