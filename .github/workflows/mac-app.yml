@@ -1,5 +1,5 @@
 name: Mac app
-on: workflow_dispatch # only when someone starts it by hand
+on: { push: { branches: [claude/gracious-shannon-ggy7f7], paths: [rivals-on-your-browser/icon.png] } } # rebuilds the app when the logo changes
 permissions:
   contents: write
 concurrency: { group: mac-app, cancel-in-progress: true }
