@@ -1,0 +1,35 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 55;
+	objects = {
+		A1B2C3D4E5F6000000000001 = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600000000000B; };
+		A1B2C3D4E5F6000000000002 = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600000000000C; };
+		A1B2C3D4E5F6000000000003 = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600000000000D; };
+		A1B2C3D4E5F6000000000004 = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600000000000E; };
+		A1B2C3D4E5F6000000000005 = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600000000000F; };
+		A1B2C3D4E5F600000000000B = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
+		A1B2C3D4E5F600000000000C = {isa = PBXFileReference; lastKnownFileType = text.html; path = game.html; sourceTree = "<group>"; };
+		A1B2C3D4E5F600000000000D = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A1B2C3D4E5F600000000000E = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = System/Library/Frameworks/Cocoa.framework; sourceTree = SDKROOT; };
+		A1B2C3D4E5F600000000000F = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
+		A1B2C3D4E5F6000000000010 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Rivals.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1B2C3D4E5F6000000000014 = {isa = PBXGroup; children = (A1B2C3D4E5F6000000000015, A1B2C3D4E5F6000000000016, A1B2C3D4E5F6000000000017); sourceTree = "<group>"; };
+		A1B2C3D4E5F6000000000015 = {isa = PBXGroup; children = (A1B2C3D4E5F600000000000B, A1B2C3D4E5F600000000000C, A1B2C3D4E5F600000000000D); path = Rivals; sourceTree = "<group>"; };
+		A1B2C3D4E5F6000000000016 = {isa = PBXGroup; children = (A1B2C3D4E5F600000000000E, A1B2C3D4E5F600000000000F); name = Frameworks; sourceTree = "<group>"; };
+		A1B2C3D4E5F6000000000017 = {isa = PBXGroup; children = (A1B2C3D4E5F6000000000010); name = Products; sourceTree = "<group>"; };
+		A1B2C3D4E5F600000000001E = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A1B2C3D4E5F6000000000001); runOnlyForDeploymentPostprocessing = 0; };
+		A1B2C3D4E5F600000000001F = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (A1B2C3D4E5F6000000000004, A1B2C3D4E5F6000000000005); runOnlyForDeploymentPostprocessing = 0; };
+		A1B2C3D4E5F6000000000020 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A1B2C3D4E5F6000000000002, A1B2C3D4E5F6000000000003); runOnlyForDeploymentPostprocessing = 0; };
+		A1B2C3D4E5F6000000000028 = {isa = PBXNativeTarget; buildConfigurationList = A1B2C3D4E5F6000000000033; buildPhases = (A1B2C3D4E5F600000000001E, A1B2C3D4E5F600000000001F, A1B2C3D4E5F6000000000020); buildRules = (); dependencies = (); name = Rivals; productName = Rivals; productReference = A1B2C3D4E5F6000000000010; productType = "com.apple.product-type.application"; };
+		A1B2C3D4E5F6000000000029 = {isa = PBXProject; attributes = {LastUpgradeCheck = 1500; }; buildConfigurationList = A1B2C3D4E5F6000000000032; compatibilityVersion = "Xcode 13.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = A1B2C3D4E5F6000000000014; productRefGroup = A1B2C3D4E5F6000000000017; projectDirPath = ""; projectRoot = ""; targets = (A1B2C3D4E5F6000000000028); };
+		A1B2C3D4E5F600000000003C = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; GCC_C_LANGUAGE_STANDARD = gnu11; MACOSX_DEPLOYMENT_TARGET = 12.3; SDKROOT = macosx; ONLY_ACTIVE_ARCH = YES; GCC_OPTIMIZATION_LEVEL = 0;}; name = Debug; };
+		A1B2C3D4E5F600000000003D = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; GCC_C_LANGUAGE_STANDARD = gnu11; MACOSX_DEPLOYMENT_TARGET = 12.3; SDKROOT = macosx;}; name = Release; };
+		A1B2C3D4E5F600000000003E = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; DEVELOPMENT_TEAM = ""; CURRENT_PROJECT_VERSION = 20; MARKETING_VERSION = 2.0; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.action-games"; INFOPLIST_KEY_NSPrincipalClass = NSApplication; PRODUCT_BUNDLE_IDENTIFIER = "io.github.rivals-on-your-browser.mac"; PRODUCT_NAME = "$(TARGET_NAME)";}; name = Debug; };
+		A1B2C3D4E5F600000000003F = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; DEVELOPMENT_TEAM = ""; CURRENT_PROJECT_VERSION = 20; MARKETING_VERSION = 2.0; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.action-games"; INFOPLIST_KEY_NSPrincipalClass = NSApplication; PRODUCT_BUNDLE_IDENTIFIER = "io.github.rivals-on-your-browser.mac"; PRODUCT_NAME = "$(TARGET_NAME)";}; name = Release; };
+		A1B2C3D4E5F6000000000032 = {isa = XCConfigurationList; buildConfigurations = (A1B2C3D4E5F600000000003C, A1B2C3D4E5F600000000003D); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A1B2C3D4E5F6000000000033 = {isa = XCConfigurationList; buildConfigurations = (A1B2C3D4E5F600000000003E, A1B2C3D4E5F600000000003F); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+	};
+	rootObject = A1B2C3D4E5F6000000000029;
+}
