@@ -4,7 +4,7 @@ on:
     branches: [claude/gracious-shannon-ggy7f7]
     paths: ['rivals-on-your-browser/mac-app/**', '.github/workflows/mac-app.yml']
 permissions:
-  contents: read
+  contents: write
 concurrency: { group: mac-app, cancel-in-progress: true }
 jobs:
   build:
@@ -25,5 +25,8 @@ jobs:
           echo "::notice::website answers $(curl -s -o /dev/null -w '%{http_code} in %{time_total}s' https://rihaanshah2015-hub.github.io/rivals-on-your-browser/)"
           export NOGL=$PWD/rivals-on-your-browser/mac-app/test-nogl.js; for n in online copy again; do if [ $n = online ]; then unset COPY; else export COPY=1; fi; perl -e 'alarm 80; exec @ARGV' $RUNNER_TEMP/Test.app/Contents/MacOS/Rivals > r.txt 2>&1 || echo "RESULT ended with $?" >> r.txt; echo "::notice::start $n %0A$(grep RESULT r.txt | tr '\n' '~' | sed 's/~/%0A/g')"; done
           $RUNNER_TEMP/dd/Build/Products/Release/Rivals.app/Contents/MacOS/Rivals & P=$!; sleep 6; kill -0 $P && echo "::notice::the real app stays open"; kill $P
-      - uses: actions/upload-artifact@v4
-        with: { name: Rivals-Mac, path: '${{ runner.temp }}/Rivals-Mac.zip', retention-days: 5 }
+      - name: Save the tested app in the project
+        run: |
+          cp $RUNNER_TEMP/Rivals-Mac.zip rivals-on-your-browser/mac-app/Rivals-Mac.zip
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rivals-on-your-browser/mac-app/Rivals-Mac.zip; git commit -m "Built Mac app"; git push origin HEAD:claude/gracious-shannon-ggy7f7
