@@ -1,0 +1,29 @@
+name: Mac app
+on:
+  push:
+    branches: [claude/gracious-shannon-ggy7f7]
+    paths: ['rivals-on-your-browser/mac-app/**', '.github/workflows/mac-app.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          set -o pipefail
+          M=rivals-on-your-browser/mac-app
+          $M/build.sh out 2>&1 | tee build.log || { grep -E "error" build.log | head -8 | sed 's/^/::error::/'; exit 1; }
+          $M/build.sh test TEST 2>&1 | tee test.log || { grep -E "error" test.log | head -8 | sed 's/^/::error::/'; exit 1; }
+          echo "::notice::ZIP $(stat -f %z out/Rivals-Mac.zip) bytes, $(lipo -archs out/Rivals.app/Contents/MacOS/Rivals), sha $(shasum -a 256 out/Rivals-Mac.zip | cut -c1-64)"
+      - name: Play inside the app
+        run: |
+          run() { perl -e 'alarm 75; exec @ARGV' test/Rivals.app/Contents/MacOS/Rivals > r.txt 2>&1 || echo "RESULT ended with $?" >> r.txt; echo "::notice::$1 %0A$(grep RESULT r.txt | tr '\n' '~' | sed 's/~/%0A/g')"; }
+          SHOT=$PWD/out/shot1.png run "first start"
+          SHOT=$PWD/out/shot2.png run "second start"
+          out/Rivals.app/Contents/MacOS/Rivals & P=$!; sleep 6; kill -0 $P && echo "::notice::the real app stays open"; screencapture -x out/screen.png || true; kill $P
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mac-app, path: 'out/*.*', if-no-files-found: ignore, retention-days: 5 }
