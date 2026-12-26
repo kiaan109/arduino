@@ -1,14 +1,14 @@
 /*
-  Lane Changer - Arduino Nano + 16x2 I2C LCD + one switch
+  Lane Changer - Arduino Uno + 16x2 I2C LCD + one 3-pin switch
 
-  Switch pressed      -> car is on the TOP row
-  Switch not pressed  -> car is on the BOTTOM row
+  Switch on the GND side   -> car is on the TOP row
+  Switch on the other side -> car is on the BOTTOM row
   Dodge the obstacles. Each one you pass is 1 point, and the game speeds up.
 
   Wiring
-    LCD GND -> GND        Switch leg 1 -> D2
-    LCD VCC -> 5V         Switch leg 2 -> GND
-    LCD SDA -> A4         (no resistor needed)
+    LCD GND -> GND        Switch middle leg    -> pin 2
+    LCD VCC -> 5V         Switch one outer leg -> GND
+    LCD SDA -> A4         Switch other leg     -> nothing
     LCD SCL -> A5
 
   Library: "LiquidCrystal I2C" by Frank de Brabander
@@ -72,10 +72,10 @@ int score;
 int best = 0;
 
 bool switchPressed() {
-  return digitalRead(SWITCH_PIN) == LOW;  // LOW because the switch connects D2 to GND
+  return digitalRead(SWITCH_PIN) == LOW;  // LOW because the switch connects pin 2 to GND
 }
 
-// Waits for the switch to be let go and then pressed again.
+// Waits for the switch to be turned off and then on again.
 void waitForNewPress() {
   while (switchPressed()) delay(5);
   delay(30);
@@ -202,10 +202,10 @@ void setup() {
   lcd.setCursor(2, 0);
   lcd.print(F("LANE CHANGER"));
   lcd.setCursor(1, 1);
-  lcd.print(F("Press to start"));
+  lcd.print(F("Flip to start"));
 
   waitForNewPress();
-  randomSeed(micros());  // the moment you press is different every time
+  randomSeed(micros());  // the moment you flip is different every time
 }
 
 void loop() {
