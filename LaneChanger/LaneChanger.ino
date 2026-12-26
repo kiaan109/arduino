@@ -37,20 +37,33 @@ const byte BOTTOM = 1;
 
 // Columns 0-11 are the road, 12 is a divider, 13-15 show score (top) and best (bottom).
 const byte ROAD_LENGTH = 12;
-const byte CAR_COLUMN = 1;
+const byte CAR_COLUMN = 1;      // front of the car, the back is one column to the left
 const int MAX_SCORE = 999;      // three digits is all that fits
 
-const byte CAR_CHAR = 1;
-const byte OBSTACLE_CHAR = 2;
+const byte CAR_BACK_CHAR = 1;
+const byte CAR_FRONT_CHAR = 2;
+const byte OBSTACLE_CHAR = 3;
 
-byte carShape[8] = {
+// The car is two characters wide, seen from the side and driving right.
+byte carBackShape[8] = {
   B00000,
-  B11011,
-  B01110,
+  B00000,
+  B00111,
+  B01001,
   B11111,
   B11111,
-  B01110,
-  B11011,
+  B01100,
+  B00000
+};
+
+byte carFrontShape[8] = {
+  B00000,
+  B00000,
+  B11000,
+  B00100,
+  B11111,
+  B11111,
+  B00110,
   B00000
 };
 
@@ -95,7 +108,8 @@ void drawRoad(byte carRow) {
     for (byte column = 0; column < ROAD_LENGTH; column++) {
       byte character = ' ';
       if (obstacles[row][column]) character = OBSTACLE_CHAR;
-      if (row == carRow && column == CAR_COLUMN) character = CAR_CHAR;
+      if (row == carRow && column == CAR_COLUMN - 1) character = CAR_BACK_CHAR;
+      if (row == carRow && column == CAR_COLUMN) character = CAR_FRONT_CHAR;
       drawCell(row, column, character);
     }
   }
@@ -171,9 +185,11 @@ byte playRound() {
 
 void showCrash(byte carRow) {
   for (byte i = 0; i < 4; i++) {
+    drawCell(carRow, CAR_COLUMN - 1, '*');
     drawCell(carRow, CAR_COLUMN, '*');
     delay(150);
-    drawCell(carRow, CAR_COLUMN, CAR_CHAR);
+    drawCell(carRow, CAR_COLUMN - 1, CAR_BACK_CHAR);
+    drawCell(carRow, CAR_COLUMN, CAR_FRONT_CHAR);
     delay(150);
   }
 }
@@ -195,7 +211,8 @@ void setup() {
 
   lcd.init();
   lcd.backlight();
-  lcd.createChar(CAR_CHAR, carShape);
+  lcd.createChar(CAR_BACK_CHAR, carBackShape);
+  lcd.createChar(CAR_FRONT_CHAR, carFrontShape);
   lcd.createChar(OBSTACLE_CHAR, obstacleShape);
 
   lcd.clear();
